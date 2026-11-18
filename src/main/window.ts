@@ -13,6 +13,7 @@ export class BoardWindow {
   private dockTimer?: NodeJS.Timeout
   private dockTasks: TaskItem[] = []
   private progressWindows = new Map<string, BrowserWindow>()
+  private notesWindows = new Map<string, BrowserWindow>()
 
   constructor(settings: Settings, private readonly saveSettings: (patch: Partial<Settings>) => Settings, private readonly onSettings: (settings: Settings) => void) {
     this.settings = settings
@@ -29,7 +30,8 @@ export class BoardWindow {
       show: false,
       opacity: settings.opacity,
       alwaysOnTop: settings.alwaysOnTop,
-      backgroundColor: '#111820',
+      transparent: true,
+      backgroundColor: '#00000000',
       webPreferences: {
         preload: join(__dirname, '../preload/index.cjs'),
         contextIsolation: true,
@@ -109,8 +111,33 @@ export class BoardWindow {
       void win.loadURL(url.toString())
     } else void win.loadFile(join(__dirname, '../renderer/index.html'), { query: { progress: key } })
   }
+  openNotes(key: string) {
+    const existing = this.notesWindows.get(key)
+    if (existing && !existing.isDestroyed()) { existing.show(); existing.focus(); return }
+    const win = new BrowserWindow({
+      parent: this.win, modal: false, title: '对话笔记', width: 1100, height: 760,
+      minWidth: 640, minHeight: 450, resizable: true, maximizable: true,
+      autoHideMenuBar: true, show: false, backgroundColor: '#111820',
+      webPreferences: {
+        preload: join(__dirname, '../preload/index.cjs'), contextIsolation: true,
+        nodeIntegration: false, sandbox: true
+      }
+    })
+    this.notesWindows.set(key, win)
+    win.on('closed', () => this.notesWindows.delete(key))
+    win.once('ready-to-show', () => win.show())
+    if (process.env.ELECTRON_RENDERER_URL) {
+      const url = new URL(process.env.ELECTRON_RENDERER_URL)
+      url.searchParams.set('notes', key)
+      void win.loadURL(url.toString())
+    } else void win.loadFile(join(__dirname, '../renderer/index.html'), { query: { notes: key } })
+  }
   broadcast(channel: string, payload: unknown) {
     if (!this.win.isDestroyed()) this.win.webContents.send(channel, payload)
+  }
+  broadcastAll(channel: string, payload: unknown) {
+    const windows = [this.win, ...this.progressWindows.values(), ...this.notesWindows.values()]
+    for (const win of windows) if (!win.isDestroyed()) win.webContents.send(channel, payload)
   }
 
   private isCollapsed() { return Boolean(this.settings.dockEdge && !this.hoverExpanded) }

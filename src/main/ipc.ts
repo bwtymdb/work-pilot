@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain } from 'electron'
+import { BrowserWindow, dialog, ipcMain } from 'electron'
 import type { Settings } from '../shared/types.ts'
 import type { ConnectorHub } from './connectors/index.ts'
 import type { BoardWindow } from './window.ts'
@@ -6,6 +6,8 @@ import { openTask } from './open-target.ts'
 import { installKimiCodeHooks } from './kimi-hooks.ts'
 import type { AiService } from './ai-service.ts'
 import type { AiSummaryService } from './ai-summary.ts'
+import type { NotesStore } from './notes-store.ts'
+import type { NotesBackup } from './notes-backup.ts'
 
 export type IpcContext = {
   hub: ConnectorHub
@@ -15,16 +17,18 @@ export type IpcContext = {
   installHooks: () => { ok: boolean; message: string }
   ai: AiService
   aiSummary: AiSummaryService
+  notesStore: NotesStore
+  notesBackup: NotesBackup
 }
 
 export function registerIpc(context: IpcContext) {
-  const { hub, board, getSettings, updateSettings, ai, aiSummary } = context
+  const { hub, board, getSettings, updateSettings, ai, aiSummary, notesStore, notesBackup } = context
   ipcMain.handle('snapshot:get', () => hub.getSnapshot())
   ipcMain.handle('snapshot:refresh', () => hub.refresh())
   ipcMain.handle('settings:get', () => getSettings())
   ipcMain.handle('settings:update', (event, patch: Partial<Settings>) => {
     const allowed: Partial<Settings> = {}
-    for (const key of ['opacity', 'alwaysOnTop', 'clickThrough', 'autoStart', 'theme', 'kimiCodeOpenTarget', 'kimiCodeHome', 'workbuddyDb', 'kimiWorkStatusFile', 'dshHome'] as const) {
+    for (const key of ['opacity', 'alwaysOnTop', 'clickThrough', 'autoStart', 'theme', 'customColor', 'kimiCodeOpenTarget', 'kimiCodeHome', 'workbuddyDb', 'kimiWorkStatusFile', 'dshHome'] as const) {
       if (key in patch) Object.assign(allowed, { [key]: patch[key] })
     }
     return updateSettings(allowed)
@@ -48,6 +52,16 @@ export function registerIpc(context: IpcContext) {
     else focused[key] = true
     return updateSettings({ focused })
   })
+  ipcMain.handle('task:acknowledge', async (event, key: string, handled: boolean) => {
+    const task = hub.getTask(key)
+    if (!task) return { ok: false, message: '任务已不存在，请刷新后重试。' }
+    const dismissed = { ...getSettings().dismissed }
+    if (handled) dismissed[key] = task.updatedAt
+    else delete dismissed[key]
+    updateSettings({ dismissed })
+    await hub.emit()
+    return { ok: true, message: handled ? '已确认当前问题，后续出现新变化会重新提醒。' : '已恢复当前问题的提醒。' }
+  })
   ipcMain.handle('task:cancel-background', async (event, key: string, taskId: string) => {
     await hub.cancelBackgroundTask(key, taskId)
     return { ok: true, message: '已终止指定的后台任务。' }
@@ -61,6 +75,34 @@ export function registerIpc(context: IpcContext) {
     if (hub.getTask(key)) board.openProgress(key)
   })
   ipcMain.on('progress:close', event => BrowserWindow.fromWebContents(event.sender)?.close())
+  ipcMain.handle('notes:get', (event, key: string) => ({
+    notes: notesStore.list(key), activeId: notesStore.activeId(key), nasPath: getSettings().nasPath || ''
+  }))
+  ipcMain.handle('notes:create', (event, key: string, title?: string) => notesStore.create(key, title))
+  ipcMain.handle('notes:save', (event, key: string, note: Parameters<NotesStore['saveContent']>[1]) => notesStore.saveContent(key, note))
+  ipcMain.handle('notes:rename', (event, key: string, id: string, title: string) => notesStore.rename(key, id, title))
+  ipcMain.handle('notes:delete', async (event, key: string, id: string) => {
+    await notesStore.delete(key, id)
+    return { ok: true }
+  })
+  ipcMain.handle('notes:activate', (event, key: string, id: string) => notesStore.activate(key, id))
+  ipcMain.handle('notes:import-image', async (event, key: string, id: string) => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: [{ name: '图片', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'] }]
+    })
+    if (result.canceled || !result.filePaths[0]) return { ok: false, markdown: '', message: '未选择图片。' }
+    return { ok: true, markdown: notesStore.importImage(key, id, result.filePaths[0]), message: '图片已保存到笔记目录。' }
+  })
+  ipcMain.handle('notes:share', (event, key: string, id: string) => notesStore.share(key, id))
+  ipcMain.handle('notes:backup', async (event, nasPath: string) => {
+    updateSettings({ nasPath })
+    return notesBackup.backup(nasPath)
+  })
+  ipcMain.on('notes:show', (event, key: string) => {
+    if (hub.getTask(key)) board.openNotes(key)
+  })
+  ipcMain.on('notes:close', event => BrowserWindow.fromWebContents(event.sender)?.close())
   ipcMain.handle('task:open', async (event, key: string) => {
     const task = hub.getTask(key)
     if (!task) return { ok: false, message: '任务已不存在，请刷新后重试。' }

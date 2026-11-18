@@ -22,9 +22,11 @@ type Props = {
   onFocus: () => void
   onCancelBackground: (taskId: string) => void
   onShowProgress: () => void
+  onShowNotes: () => void
+  onAcknowledge: () => void
 }
 
-export function TaskRow({ task, expanded, onToggle, onOpen, onRename, onArchive, onFocus, onCancelBackground, onShowProgress }: Props) {
+export function TaskRow({ task, expanded, onToggle, onOpen, onRename, onArchive, onFocus, onCancelBackground, onShowProgress, onShowNotes, onAcknowledge }: Props) {
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(task.title)
   const directory = task.cwd?.replaceAll('\\', '/').split('/').filter(Boolean).at(-1)
@@ -47,7 +49,7 @@ export function TaskRow({ task, expanded, onToggle, onOpen, onRename, onArchive,
             if (event.key === 'Escape') setEditing(false)
           }} />
           <button onClick={() => { if (title.trim()) { onRename(title); setEditing(false) } }}>保存</button>
-        </span> : <span className="task-title-line"><strong className="task-title" title={task.title}>{task.title}</strong><button className="progress-link" onClick={event => { event.stopPropagation(); onShowProgress() }} onDoubleClick={event => event.stopPropagation()}>进展</button></span>}
+        </span> : <span className="task-title-line"><strong className="task-title" title={task.title}>{task.title}</strong><button className="progress-link" onClick={event => { event.stopPropagation(); onShowProgress() }} onDoubleClick={event => event.stopPropagation()}>进展</button><button className="progress-link" onClick={event => { event.stopPropagation(); onShowNotes() }} onDoubleClick={event => event.stopPropagation()}>笔记</button></span>}
         <span className="task-reason">{task.reason}{directory ? ` · ${directory}` : ''}</span>
       </div>
       <div className="light-cluster" aria-label={lightNames[task.light]}>
@@ -58,6 +60,7 @@ export function TaskRow({ task, expanded, onToggle, onOpen, onRename, onArchive,
     {expanded && <div className="task-actions">
       <button className="action-primary" onClick={onOpen}>{['kimi-work', 'deepseek-harness'].includes(task.platform) ? '打开平台' : '打开原对话'}</button>
       <button onClick={() => { setTitle(task.title); setEditing(true) }}>{['kimi-work', 'deepseek-harness'].includes(task.platform) ? '看板别名' : '同步重命名'}</button>
+      {(task.light === 'red' || task.acknowledged) && <button className="acknowledge-button" onClick={onAcknowledge}>{task.acknowledged ? '恢复提醒' : '标记已处理'}</button>}
       {!['kimi-work', 'deepseek-harness'].includes(task.platform) && <button className={`archive-button ${task.archived ? 'archived' : ''}`} onClick={onArchive}>{task.archived ? '取消归档' : '平台归档'}</button>}
       {task.platform === 'kimi-code' && (task.backgroundTasks?.length ?? 0) > 0 && <button className="stop-background" title={task.backgroundTasks?.map(item => item.description).join('\n')} onClick={() => task.backgroundTasks?.forEach(item => onCancelBackground(item.id))}>停止后台任务 ({task.backgroundTasks?.length})</button>}
     </div>}

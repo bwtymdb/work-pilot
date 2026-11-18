@@ -13,6 +13,10 @@ extraResources:
     to: icon.png
   - from: resources/providers.json
     to: providers.json
+  - from: resources/completion.wav
+    to: completion.wav
+  - from: resources/alert.wav
+    to: alert.wav
   - from: resources/open-kimi-code-session.ps1
     to: open-kimi-code-session.ps1
 win:

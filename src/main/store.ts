@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { Settings } from '../shared/types.ts'
+import { normalizeHexColor } from '../shared/theme.ts'
 
 export const defaultSettings: Settings = {
   opacity: 0.9,
@@ -14,8 +15,10 @@ export const defaultSettings: Settings = {
   aliases: {},
   archived: {},
   overrides: {},
+  dismissed: {},
   aiProvider: 'moonshot',
-  aiModel: ''
+  aiModel: '',
+  nasPath: ''
 }
 
 export class LocalStore {
@@ -43,15 +46,21 @@ export class LocalStore {
   }
 
   private normalize(settings: Settings): Settings {
+    const themeNames = ['midnight', 'yellow', 'mint', 'sky', 'lavender', 'rose', 'custom']
+    const requestedTheme = themeNames.includes(settings.theme) ? settings.theme : 'midnight'
+    const customColor = settings.customColor === undefined ? '#8fb5cc' : normalizeHexColor(settings.customColor)
+    const theme = requestedTheme === 'custom' && settings.customColor !== undefined && !customColor ? 'midnight' : requestedTheme
     return {
       ...settings,
       opacity: Math.min(1, Math.max(0.3, Number(settings.opacity) || 0.9)),
-      theme: settings.theme || 'midnight',
+      theme,
+      customColor,
       focused: settings.focused ?? {},
       kimiCodeOpenTarget: settings.kimiCodeOpenTarget || 'desktop',
       aliases: settings.aliases ?? {},
       archived: settings.archived ?? {},
-      overrides: settings.overrides ?? {}
+      overrides: settings.overrides ?? {},
+      dismissed: settings.dismissed ?? {}
     }
   }
 

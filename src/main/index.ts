@@ -8,6 +8,8 @@ import { hookInstaller, registerIpc } from './ipc.ts'
 import type { Settings } from '../shared/types.ts'
 import { AiService } from './ai-service.ts'
 import { AiSummaryService } from './ai-summary.ts'
+import { NotesStore } from './notes-store.ts'
+import { NotesBackup } from './notes-backup.ts'
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 
@@ -38,9 +40,11 @@ else {
       getSettings: () => settings, updateSettings: saveSettings
     })
     aiSummary = new AiSummaryService(ai, hub, join(app.getPath('userData'), 'ai-summaries.json'))
+    const notesStore = new NotesStore(join(app.getPath('userData'), 'notes'))
+    const notesBackup = new NotesBackup(join(app.getPath('userData'), 'notes'), app.getPath('userData'), () => settings)
     const onSettings = (next: Settings) => {
       settings = next
-      board?.broadcast('settings:changed', next)
+      board?.broadcastAll('settings:changed', next)
       void hub?.emit()
     }
     board = new BoardWindow(settings, saveSettings, onSettings)
@@ -50,7 +54,7 @@ else {
     hookServer = new HookEventServer(hub.kimiCode, join(app.getPath('userData'), 'hook-connection.json'))
     await hookServer.start().catch(error => console.error('Hook server failed:', error instanceof Error ? error.message : error))
     registerIpc({
-      hub, board, ai, aiSummary, getSettings: () => settings,
+      hub, board, ai, aiSummary, notesStore, notesBackup, getSettings: () => settings,
       updateSettings: patch => board!.update(patch),
       installHooks: hookInstaller(
         hub,

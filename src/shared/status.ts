@@ -9,7 +9,7 @@ export function compareTasks(a: TaskItem, b: TaskItem) {
 }
 
 export function reconcileHeartbeat(item: TaskItem, now: number) {
-  if (item.heartbeat && item.light === 'yellow' && now - item.updatedAt > 90_000) {
+  if (item.heartbeat && !item.mainTurnActive && item.light === 'yellow' && now - item.updatedAt > 90_000) {
     return { ...item, light: 'red' as const, reason: '状态中断，请检查原平台', stale: true }
   }
   return item

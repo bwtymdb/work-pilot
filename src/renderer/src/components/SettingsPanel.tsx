@@ -35,9 +35,17 @@ export function SettingsPanel({ settings, health, onUpdate, onInstallHooks, onCl
       <div className="setting-block theme-block">
         <div className="setting-label"><span>便签配色</span></div>
         <div className="theme-options" role="radiogroup" aria-label="便签配色">
-          {themes.map(theme => <button key={theme.id} className={settings.theme === theme.id ? 'selected' : ''} onClick={() => onUpdate({ theme: theme.id })} role="radio" aria-checked={settings.theme === theme.id}>
+          {themes.map(theme => <button key={theme.id} data-theme-choice={theme.id} className={settings.theme === theme.id ? 'selected' : ''} onClick={() => onUpdate({ theme: theme.id })} role="radio" aria-checked={settings.theme === theme.id}>
             <i style={{ background: theme.color }} /><span>{theme.name}</span>
           </button>)}
+        </div>
+        <div className={`custom-theme ${settings.theme === 'custom' ? 'selected' : ''}`}>
+          <button data-theme-choice="custom" onClick={() => onUpdate({ theme: 'custom' })} role="radio" aria-checked={settings.theme === 'custom'}><i style={{ background: settings.customColor || '#8fb5cc' }} /><span>自定义颜色</span></button>
+          <label className="color-picker-control" title="打开系统取色盘">
+            <input className="custom-color-input" type="color" value={settings.customColor || '#8fb5cc'} aria-label="自定义主题颜色" onChange={event => onUpdate({ theme: 'custom', customColor: event.target.value })} />
+            <span>打开取色盘</span>
+          </label>
+          <code className="custom-color-value">{settings.customColor || '#8fb5cc'}</code>
         </div>
       </div>
       <div className="setting-block open-target-setting">

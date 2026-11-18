@@ -4,6 +4,8 @@ import { KimiCodeConnector } from './kimi-code.ts'
 import { KimiWorkConnector } from './kimi-work.ts'
 import { WorkBuddyConnector } from './workbuddy.ts'
 import { DeepSeekHarnessConnector } from './deepseek-harness.ts'
+import { StatusAlertScheduler } from '../../renderer/src/status-transitions.ts'
+import { playNativeStatusSound } from '../sound.ts'
 
 type Connector = {
   start: () => Promise<void>
@@ -23,6 +25,7 @@ export class ConnectorHub {
   private notifyTimer?: NodeJS.Timeout
   private heartbeatTimer?: NodeJS.Timeout
   private lastSnapshot: BoardSnapshot = { tasks: [], health: [], updatedAt: Date.now() }
+  private readonly alerts = new StatusAlertScheduler(playNativeStatusSound)
 
   constructor(private readonly getSettings: () => Settings, backupDirectory: string) {
     const settings = getSettings()
@@ -63,7 +66,14 @@ export class ConnectorHub {
         focused: Boolean(settings.focused[task.key])
       }))
       .map(task => reconcileHeartbeat(task, Date.now()))
+      .map(task => {
+        const handledAt = settings.dismissed[task.key]
+        return task.light === 'red' && handledAt && handledAt >= task.updatedAt
+          ? { ...task, light: 'green' as const, reason: '已人工确认 / 空闲', acknowledged: true }
+          : task
+      })
       .sort(compareTasks)
+    this.alerts.update(tasks)
     this.lastSnapshot = {
       tasks,
       health: this.connectors.map(connector => connector.getHealth()),
@@ -120,6 +130,7 @@ export class ConnectorHub {
   async stop() {
     clearTimeout(this.notifyTimer)
     clearInterval(this.heartbeatTimer)
+    this.alerts.clear()
     await Promise.allSettled(this.connectors.map(connector => connector.stop()))
   }
 }

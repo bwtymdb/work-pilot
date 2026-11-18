@@ -1,4 +1,4 @@
-import { openSync, readSync, statSync } from 'node:fs'
+import { closeSync, openSync, readSync, statSync } from 'node:fs'
 import type { Light } from '../../shared/types.ts'
 
 export type WireStatus = { light: Light; reason: string; updatedAt: number }
@@ -32,7 +32,7 @@ export function readWireStatus(filePath: string): WireStatus | undefined {
     const length = Math.min(size, 2 * 1024 * 1024)
     const buffer = Buffer.alloc(length)
     const fd = openSync(filePath, 'r')
-    readSync(fd, buffer, 0, length, Math.max(0, size - length))
+    try { readSync(fd, buffer, 0, length, Math.max(0, size - length)) } finally { closeSync(fd) }
     const records = buffer.toString('utf8').split(/\r?\n/).flatMap(line => {
       try { return [JSON.parse(line) as WireRecord] } catch { return [] }
     })

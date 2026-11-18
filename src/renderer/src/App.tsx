@@ -1,17 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { BoardSnapshot, DockState, Light, Settings } from '../../shared/types.ts'
 import { TaskRow } from './components/TaskRow.tsx'
 import { SettingsPanel } from './components/SettingsPanel.tsx'
 import { MiniDock } from './components/MiniDock.tsx'
-import { changedAlertLights } from './status-transitions.ts'
-import { playStatusSound } from './sound.ts'
 import { ProgressWindow } from './components/ProgressWindow.tsx'
+import { NotesWindow } from './components/NotesWindow.tsx'
+import { useTheme } from './use-theme.ts'
+import { getThemePalette } from '../../shared/theme.ts'
+import type { CSSProperties } from 'react'
 
 const emptySnapshot: BoardSnapshot = { tasks: [], health: [], updatedAt: Date.now() }
 
 export default function App() {
-  const progressTaskKey = new URLSearchParams(window.location.search).get('progress')
-  return progressTaskKey ? <ProgressWindow taskKey={progressTaskKey} /> : <BoardApp />
+  const parameters = new URLSearchParams(window.location.search)
+  const progressTaskKey = parameters.get('progress')
+  const notesTaskKey = parameters.get('notes')
+  const theme = useTheme()
+  return <div className="theme-root" data-theme={theme.theme} data-mode={theme.mode} style={theme.style}>
+    {notesTaskKey ? <NotesWindow taskKey={notesTaskKey} /> : progressTaskKey ? <ProgressWindow taskKey={progressTaskKey} /> : <BoardApp />}
+  </div>
 }
 
 function BoardApp() {
@@ -27,7 +34,6 @@ function BoardApp() {
   const [message, setMessage] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const [dockState, setDockState] = useState<DockState>({ collapsed: false, edge: null })
-  const previousLights = useRef<ReadonlyMap<string, Light>>(new Map())
 
   useEffect(() => {
     if (!window.board) { setMessage('预加载桥接未就绪，请重启看板。'); return }
@@ -41,11 +47,6 @@ function BoardApp() {
     const offDock = window.board.onDockState(setDockState)
     return () => { offSnapshot(); offSettings(); offDock() }
   }, [])
-
-  useEffect(() => {
-    for (const light of changedAlertLights(previousLights.current, snapshot.tasks)) playStatusSound(light)
-    previousLights.current = new Map(snapshot.tasks.map(task => [task.key, task.light]))
-  }, [snapshot.tasks])
 
   useEffect(() => { setExpandedKey(null) }, [view, filter, platform, query])
 
@@ -80,9 +81,11 @@ function BoardApp() {
   })
   const showResult = (result: { ok: boolean; message: string }) => setMessage(result.message)
 
-  if (dockState.collapsed) return <div data-theme={settings?.theme || 'midnight'}><MiniDock tasks={snapshot.tasks} /></div>
+  const palette = getThemePalette(settings?.theme || 'midnight', settings?.customColor)
+  const themeStyle = palette as CSSProperties
+  if (dockState.collapsed) return <div data-theme={settings?.theme || 'midnight'} style={themeStyle}><MiniDock tasks={snapshot.tasks} /></div>
 
-  return <main className={`board-shell ${settings?.clickThrough ? 'through' : ''}`} data-theme={settings?.theme || 'midnight'}>
+  return <main className={`board-shell ${settings?.clickThrough ? 'through' : ''}`} data-theme={settings?.theme || 'midnight'} data-mode={palette['--color-scheme']} style={themeStyle}>
     <header className="board-header" onMouseUp={() => window.board.dockWindow()}>
       <div className="brand-block"><span className="brand-mark"><i /><i /><i /></span><div><h1>任务看板</h1><p>AI WORK CONTROL</p></div></div>
       <div className="header-actions">
@@ -130,6 +133,8 @@ function BoardApp() {
         onFocus={() => run(async () => setSettings(await window.board.toggleFocus(task.key)))}
         onCancelBackground={taskId => run(async () => showResult(await window.board.cancelBackgroundTask(task.key, taskId)))}
         onShowProgress={() => window.board.showProgress(task.key)}
+        onShowNotes={() => window.board.showNotes(task.key)}
+        onAcknowledge={() => run(async () => showResult(await window.board.acknowledgeTask(task.key, !task.acknowledged)))}
       />)}
       {loaded && visibleTasks.length === 0 && <div className="empty-state"><span className="empty-lights"><i /><i /><i /></span><h2>{view === 'focus' ? '还没有重点任务' : view === 'archived' ? '没有归档会话' : '没有匹配的任务'}</h2><p>{view === 'focus' ? '在“全部对话”中点星标，把正在处理的工作加入这里。' : '切换筛选条件，或回到其他页面查看。'}</p>{view === 'focus' && <button onClick={() => setView('all')}>去全部对话选择</button>}</div>}
     </section>
