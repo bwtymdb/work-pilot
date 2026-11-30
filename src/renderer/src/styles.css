@@ -1,7 +1,7 @@
 :root {
   font-family: 'Microsoft YaHei UI', 'Segoe UI', sans-serif;
   color: #e8eef2;
-  background: #111820;
+  background: transparent;
   font-synthesis: none;
   --bg: #111820;
   --panel: #18222c;
@@ -325,11 +325,12 @@ input, select { background: var(--input, #101820); }
 .custom-color-value { color: var(--muted); font-family: Consolas, monospace; font-size: 9px; }
 
 /* Shared light-glass visual system */
-body { background: transparent; }
+:root:has(.auxiliary-window) { background: var(--base); }
 button, input, select, textarea { accent-color: var(--blue); }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
-.theme-root { color: var(--text); }
-.board-shell { height: calc(100vh - 12px); margin: 6px; border: 1px solid var(--glass-highlight); border-radius: 18px; box-shadow: 0 18px 48px var(--shadow), inset 0 1px 0 var(--glass-highlight); backdrop-filter: blur(26px) saturate(135%); }
+.theme-root { color: var(--text); background: var(--base); border: 1px solid var(--glass-highlight); border-radius: 18px; overflow: hidden; }
+.theme-root.auxiliary-window { background: var(--bg); }
+.board-shell { height: 100%; margin: 0; border: 0; border-radius: 18px; background: transparent; }
 .board-header { height: 68px; flex-basis: 68px; padding: 0 16px 0 18px; border-bottom-color: var(--line); background: linear-gradient(135deg, var(--glass-highlight), transparent 55%); }
 .brand-block h1 { font-size: 18px; letter-spacing: .02em; }.brand-block p { margin-top: 6px; }
 .brand-mark { gap: 5px; padding: 9px 8px; border-color: var(--glass-highlight); border-radius: 10px; background: var(--panel); box-shadow: inset 0 1px 0 var(--glass-highlight); }
@@ -350,14 +351,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .progress-link { padding: 3px 7px; border-radius: 6px; font-size: 9px; }.task-actions > button { padding: 6px 9px; border-radius: 7px; font-size: 10px; }
 .board-footer { height: 29px; flex-basis: 29px; border-top: 0; font-size: 9px; }
 .toast { border-radius: 10px; font-size: 10px; box-shadow: 0 8px 24px var(--shadow); }
-.settings-panel { border-radius: 17px; overflow: hidden; background: var(--bg); backdrop-filter: blur(30px) saturate(140%); }
+.settings-panel { border-radius: 17px; overflow: hidden; background: var(--base); }
 .panel-header { height: 68px; flex-basis: 68px; padding: 0 18px; background: linear-gradient(135deg, var(--glass-highlight), transparent 60%); }
 .panel-header h2 { font-size: 18px; }.settings-scroll { padding: 17px 17px 28px; }
 .setting-block { padding-bottom: 17px; }.setting-label { font-size: 12px; }.toggle-row { padding: 15px 0; }.toggle-row strong { font-size: 12px; }.toggle-row small { font-size: 10px; }
 .health-row { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }.health-row strong { font-size: 11px; }.health-row small { font-size: 9px; }
 .wide-button { border-radius: 9px; font-size: 11px; }.setting-note { font-size: 9px; }.theme-options button { border-radius: 8px; font-size: 10px; }
 .custom-theme { border-radius: 10px; }.color-picker-control { white-space: nowrap; }.custom-color-value { font-size: 10px; }
-.mini-dock { height: calc(100vh - 8px); margin: 4px; border: 1px solid var(--glass-highlight); border-radius: 13px; background: var(--bg); box-shadow: 0 10px 30px var(--shadow); backdrop-filter: blur(22px) saturate(135%); }
+.mini-dock { height: calc(100vh - 2px); padding: 8px 10px; background: transparent; }
 .progress-window, .notes-window { height: 100%; color: var(--text); background: var(--bg); }
 .progress-window-header, .notes-header { background: linear-gradient(135deg, var(--glass-highlight), transparent 58%); border-bottom-color: var(--line); }
 .progress-window-header > button, .notes-header-actions > button { border-radius: 8px; color: var(--muted); }
@@ -369,14 +370,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .format-switch { border-radius: 8px; background: var(--input); }.format-switch button.active { background: var(--panel-raised); }
 .editor-toolbar { border-bottom-color: var(--line); background: var(--panel); }.format-tools button:hover:not(:disabled), .appearance-tools button:hover, .preview-toggle.active { background: var(--panel-raised); }
 .note-editor { background: color-mix(in oklab, var(--input) 82%, transparent); }.markdown-preview a { color: var(--blue); }
+[data-mode='dark'] .note-editor.black-text { color-scheme: light; background: #edf4f9; --muted: #475866; --blue: #315c78; --line: #263d502b; }
 .markdown-preview h1, .markdown-preview img { border-color: var(--line); }.markdown-preview figcaption, .plain-preview { color: inherit; }
 .nas-panel { border-top-color: var(--line); background: var(--panel); }.nas-form button, .notes-footer > div .share-note { border-radius: 7px; background: var(--panel-raised); color: var(--text); }
 .notes-footer { border-top-color: var(--line); background: var(--panel); }.notes-message { color: var(--text); }
 [data-mode='dark'] .light.red, [data-mode='dark'] .mini-light.red { color: #ff6b63; background: #ff6b63; }
 [data-mode='dark'] .light.yellow, [data-mode='dark'] .mini-light.yellow { color: #f3c64e; background: #f3c64e; }
 [data-mode='dark'] .light.green, [data-mode='dark'] .mini-light.green { color: #4ed39a; background: #4ed39a; }
-@supports not (backdrop-filter: blur(1px)) { .board-shell, .settings-panel, .mini-dock { background: var(--base); } }
-@media (forced-colors: active) { .board-shell, .settings-panel, .status-strip, .task-list, .daily-report { border: 1px solid CanvasText; }.light, .mini-light { forced-color-adjust: none; } }
+@media (forced-colors: active) { .theme-root, .status-strip, .task-list, .daily-report { border: 1px solid CanvasText; }.light, .mini-light { forced-color-adjust: none; } }
 @media (max-width: 370px) { .filter-bar select { width: 102px; }.view-tabs button { font-size: 10px; }.custom-theme { grid-template-columns: 1fr auto; }.custom-color-value { display: none; } }
 
 * { scrollbar-color: var(--faint) transparent; }
@@ -390,3 +391,26 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .notes-window .note-editor textarea::placeholder { color: var(--muted); }
 .notes-window .note-tab-close:hover { color: var(--red); }
 .notes-window .new-note, .notes-window .markdown-preview a { color: var(--blue); }
+
+.handoff-backdrop { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 18px; background: rgba(4, 10, 16, .48); backdrop-filter: blur(6px); }
+.handoff-dialog { width: min(100%, 360px); max-height: calc(100vh - 36px); overflow-y: auto; border: 1px solid var(--glass-highlight); border-radius: 16px; color: var(--text); background: var(--bg); box-shadow: 0 20px 60px var(--shadow); }
+.handoff-dialog > header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.handoff-dialog h2 { margin: 5px 0 0; font-size: 18px; }
+.handoff-body { display: grid; gap: 13px; padding: 16px 18px; }
+.handoff-task-title { margin: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; line-height: 1.6; }
+.handoff-body label { display: grid; gap: 6px; color: var(--muted); font-size: 11px; }
+.handoff-body select { width: 100%; height: 34px; padding: 0 8px; }
+.handoff-mode { padding: 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+.handoff-mode strong { font-size: 11px; }.handoff-mode p { margin: 6px 0 0; color: var(--muted); font-size: 10px; line-height: 1.65; }
+.handoff-result { padding: 10px; border-radius: 8px; background: var(--panel); }
+.handoff-result p { margin: 0 0 7px; font-size: 10px; line-height: 1.65; }.handoff-result.error { color: var(--red); }
+.handoff-result code { display: block; overflow-wrap: anywhere; color: var(--muted); font-size: 8px; user-select: text; }
+.handoff-dialog > footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.handoff-dialog > footer button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); font-size: 11px; }
+.handoff-dialog > footer .action-primary { color: var(--text); }
+
+.app-about { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; }
+.app-version { color: var(--text); font-family: Consolas, monospace; user-select: text; }
+
+.health-row > div { flex: 1; min-width: 0; }
+.platform-monitor-toggle { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--blue); }

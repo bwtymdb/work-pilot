@@ -66,6 +66,10 @@ export class NotesBackup {
 
     const dshHome = settings.dshHome || process.env.DSH_HOME || join(process.env.USERPROFILE || '', '.dsh')
     copied += this.copyTree(join(dshHome, 'sessions'), join(target, 'conversations', 'deepseek-harness'), name => name.endsWith('.jsonl') || name.endsWith('.zstd'))
+    const codexHome = settings.codexHome || join(process.env.USERPROFILE || '', '.codex')
+    copied += this.copyTree(join(codexHome, 'sessions'), join(target, 'conversations', 'chatgpt-codex'), name => name.endsWith('.jsonl'))
+    const codexIndex = join(codexHome, 'session_index.jsonl')
+    if (existsSync(codexIndex)) { this.copyFile(codexIndex, join(target, 'conversations', 'chatgpt-codex', 'session_index.jsonl')); copied++ }
 
     const summaries = join(this.userData, 'ai-summaries.json')
     if (existsSync(summaries)) { this.copyFile(summaries, join(target, 'ai-summaries.json')); copied++ }

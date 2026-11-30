@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ConnectorHealth, Settings, ThemeName } from '../../../shared/types.ts'
 import { AiSettings } from './AiSettings.tsx'
 
@@ -11,6 +11,8 @@ const themes: { id: ThemeName; name: string; color: string }[] = [
   { id: 'rose', name: '樱花粉', color: '#f6d9dc' }
 ]
 
+const platformNames = { 'kimi-code': 'Kimi Code', workbuddy: 'WorkBuddy', 'kimi-work': 'Kimi Work', 'deepseek-harness': 'DeepSeek Harness', 'chatgpt-codex': 'ChatGPT Codex' }
+
 type Props = {
   settings: Settings
   health: ConnectorHealth[]
@@ -22,6 +24,14 @@ type Props = {
 
 export function SettingsPanel({ settings, health, onUpdate, onInstallHooks, onClose, message }: Props) {
   const [pathsOpen, setPathsOpen] = useState(false)
+  const [version, setVersion] = useState('')
+  useEffect(() => {
+    let active = true
+    window.board.getAppInfo()
+      .then(info => { if (active) setVersion(info.version) })
+      .catch(() => { if (active) setVersion('未知') })
+    return () => { active = false }
+  }, [])
   return <section className="settings-panel" aria-label="看板设置">
     <header className="panel-header">
       <div><span className="eyebrow">CONTROL</span><h2>看板设置</h2></div>
@@ -64,9 +74,10 @@ export function SettingsPanel({ settings, health, onUpdate, onInstallHooks, onCl
 
       <h3 className="section-title">平台连接</h3>
       <div className="health-list">
-        {health.map(item => <div className="health-row" key={item.platform}>
+        {health.map(item => <div className="health-row" key={item.platform} data-platform={item.platform}>
           <span className={`health-dot ${item.connected ? 'connected' : ''}`} />
-          <div><strong>{{ 'kimi-code': 'Kimi Code', workbuddy: 'WorkBuddy', 'kimi-work': 'Kimi Work', 'deepseek-harness': 'DeepSeek Harness' }[item.platform]}</strong><small>{item.detail}</small></div>
+          <div><strong>{platformNames[item.platform]}</strong><small>{item.detail}</small></div>
+          <input className="platform-monitor-toggle" type="checkbox" checked={settings.platformMonitoring[item.platform] !== false} aria-label={`监控${platformNames[item.platform]}`} onChange={event => onUpdate({ platformMonitoring: { ...settings.platformMonitoring, [item.platform]: event.target.checked } })} />
         </div>)}
       </div>
       <button className="wide-button" onClick={onInstallHooks}>配置 / 修复 Kimi Code Hooks</button>
@@ -78,8 +89,10 @@ export function SettingsPanel({ settings, health, onUpdate, onInstallHooks, onCl
         <label>WorkBuddy 数据库<input defaultValue={settings.workbuddyDb || ''} placeholder="%USERPROFILE%\.workbuddy\workbuddy.db" onBlur={event => onUpdate({ workbuddyDb: event.target.value || undefined })} /></label>
         <label>Kimi Work 状态文件<input defaultValue={settings.kimiWorkStatusFile || ''} placeholder="%APPDATA%\kimi-desktop\kimi-agent\conversation-statuses.json" onBlur={event => onUpdate({ kimiWorkStatusFile: event.target.value || undefined })} /></label>
         <label>DeepSeek Harness 数据目录<input defaultValue={settings.dshHome || ''} placeholder="%USERPROFILE%\.dsh（优先使用 DSH_HOME 环境变量）" onBlur={event => onUpdate({ dshHome: event.target.value || undefined })} /></label>
+        <label>Codex 数据目录<input defaultValue={settings.codexHome || ''} placeholder="%USERPROFILE%\.codex" onBlur={event => onUpdate({ codexHome: event.target.value || undefined })} /></label>
         <p className="setting-note">自定义目录在重启看板后生效。监控保持只读，只有你主动重命名或归档时才执行受限回写。</p>
       </div>}
+      <div className="app-about"><span>AI 任务看板</span><code className="app-version">版本 {version || '读取中…'}</code></div>
     </div>
   </section>
 }

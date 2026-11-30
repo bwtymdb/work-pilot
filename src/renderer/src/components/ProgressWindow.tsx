@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { TaskItem, TaskProgress } from '../../../shared/types.ts'
 import { ProgressPanel } from './ProgressPanel.tsx'
 
-const platformNames = { 'kimi-code': 'Kimi Code', workbuddy: 'WorkBuddy', 'kimi-work': 'Kimi Work', 'deepseek-harness': 'DeepSeek Harness' }
+const platformNames = { 'kimi-code': 'Kimi Code', workbuddy: 'WorkBuddy', 'kimi-work': 'Kimi Work', 'deepseek-harness': 'DeepSeek Harness', 'chatgpt-codex': 'ChatGPT Codex' }
 
 export function ProgressWindow({ taskKey }: { taskKey: string }) {
   const [task, setTask] = useState<TaskItem>()

@@ -9,6 +9,7 @@ function subscribe<T>(channel: string, callback: (value: T) => void) {
 
 const api: BoardApi = {
   getSnapshot: () => ipcRenderer.invoke('snapshot:get'),
+  getAppInfo: () => ipcRenderer.invoke('app:get-info'),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   onSnapshot: callback => subscribe<BoardSnapshot>('snapshot:changed', callback),
   onSettings: callback => subscribe<Settings>('settings:changed', callback),
@@ -39,6 +40,7 @@ const api: BoardApi = {
   backupNotes: nasPath => ipcRenderer.invoke('notes:backup', nasPath),
   showNotes: key => ipcRenderer.send('notes:show', key),
   closeNotes: () => ipcRenderer.send('notes:close'),
+  handoffTask: (key, target) => ipcRenderer.invoke('task:handoff', key, target),
   installKimiHooks: () => ipcRenderer.invoke('kimi:install-hooks'),
   toggleClickThrough: () => ipcRenderer.invoke('window:toggle-click-through'),
   dockWindow: () => ipcRenderer.send('window:dock'),

@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import type { Settings } from '../shared/types.ts'
 import type { ConnectorHub } from './connectors/index.ts'
 import type { BoardWindow } from './window.ts'
@@ -8,6 +8,7 @@ import type { AiService } from './ai-service.ts'
 import type { AiSummaryService } from './ai-summary.ts'
 import type { NotesStore } from './notes-store.ts'
 import type { NotesBackup } from './notes-backup.ts'
+import type { HandoffService } from './handoff.ts'
 
 export type IpcContext = {
   hub: ConnectorHub
@@ -19,16 +20,18 @@ export type IpcContext = {
   aiSummary: AiSummaryService
   notesStore: NotesStore
   notesBackup: NotesBackup
+  handoff: HandoffService
 }
 
 export function registerIpc(context: IpcContext) {
-  const { hub, board, getSettings, updateSettings, ai, aiSummary, notesStore, notesBackup } = context
+  const { hub, board, getSettings, updateSettings, ai, aiSummary, notesStore, notesBackup, handoff } = context
   ipcMain.handle('snapshot:get', () => hub.getSnapshot())
+  ipcMain.handle('app:get-info', () => ({ version: app.getVersion() }))
   ipcMain.handle('snapshot:refresh', () => hub.refresh())
   ipcMain.handle('settings:get', () => getSettings())
   ipcMain.handle('settings:update', (event, patch: Partial<Settings>) => {
     const allowed: Partial<Settings> = {}
-    for (const key of ['opacity', 'alwaysOnTop', 'clickThrough', 'autoStart', 'theme', 'customColor', 'kimiCodeOpenTarget', 'kimiCodeHome', 'workbuddyDb', 'kimiWorkStatusFile', 'dshHome'] as const) {
+    for (const key of ['opacity', 'alwaysOnTop', 'clickThrough', 'autoStart', 'theme', 'customColor', 'kimiCodeOpenTarget', 'kimiCodeHome', 'workbuddyDb', 'kimiWorkStatusFile', 'dshHome', 'codexHome', 'platformMonitoring'] as const) {
       if (key in patch) Object.assign(allowed, { [key]: patch[key] })
     }
     return updateSettings(allowed)
@@ -103,6 +106,10 @@ export function registerIpc(context: IpcContext) {
     if (hub.getTask(key)) board.openNotes(key)
   })
   ipcMain.on('notes:close', event => BrowserWindow.fromWebContents(event.sender)?.close())
+  ipcMain.handle('task:handoff', async (event, key: string, target: Parameters<HandoffService['createHandoff']>[1]) => {
+    if (!hub.getTask(key)) return { ok: false, message: '任务已不存在，请刷新后重试。', resume: false }
+    return handoff.createHandoff(key, target)
+  })
   ipcMain.handle('task:open', async (event, key: string) => {
     const task = hub.getTask(key)
     if (!task) return { ok: false, message: '任务已不存在，请刷新后重试。' }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Light, TaskItem } from '../../../shared/types.ts'
 
-const platformNames = { 'kimi-code': 'Kimi Code', workbuddy: 'WorkBuddy', 'kimi-work': 'Kimi Work', 'deepseek-harness': 'DeepSeek Harness' }
+const platformNames = { 'kimi-code': 'Kimi Code', workbuddy: 'WorkBuddy', 'kimi-work': 'Kimi Work', 'deepseek-harness': 'DeepSeek Harness', 'chatgpt-codex': 'ChatGPT Codex' }
 const lightNames = { red: '需处理', yellow: '进行中', green: '空闲' }
 
 function relativeTime(timestamp: number) {
@@ -23,10 +23,11 @@ type Props = {
   onCancelBackground: (taskId: string) => void
   onShowProgress: () => void
   onShowNotes: () => void
+  onHandoff: () => void
   onAcknowledge: () => void
 }
 
-export function TaskRow({ task, expanded, onToggle, onOpen, onRename, onArchive, onFocus, onCancelBackground, onShowProgress, onShowNotes, onAcknowledge }: Props) {
+export function TaskRow({ task, expanded, onToggle, onOpen, onRename, onArchive, onFocus, onCancelBackground, onShowProgress, onShowNotes, onHandoff, onAcknowledge }: Props) {
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState(task.title)
   const directory = task.cwd?.replaceAll('\\', '/').split('/').filter(Boolean).at(-1)
@@ -49,7 +50,7 @@ export function TaskRow({ task, expanded, onToggle, onOpen, onRename, onArchive,
             if (event.key === 'Escape') setEditing(false)
           }} />
           <button onClick={() => { if (title.trim()) { onRename(title); setEditing(false) } }}>保存</button>
-        </span> : <span className="task-title-line"><strong className="task-title" title={task.title}>{task.title}</strong><button className="progress-link" onClick={event => { event.stopPropagation(); onShowProgress() }} onDoubleClick={event => event.stopPropagation()}>进展</button><button className="progress-link" onClick={event => { event.stopPropagation(); onShowNotes() }} onDoubleClick={event => event.stopPropagation()}>笔记</button></span>}
+        </span> : <span className="task-title-line"><strong className="task-title" title={task.title}>{task.title}</strong><button className="progress-link" onClick={event => { event.stopPropagation(); onShowProgress() }} onDoubleClick={event => event.stopPropagation()}>进展</button><button className="progress-link" onClick={event => { event.stopPropagation(); onShowNotes() }} onDoubleClick={event => event.stopPropagation()}>笔记</button><button className="progress-link" onClick={event => { event.stopPropagation(); onHandoff() }} onDoubleClick={event => event.stopPropagation()}>交接</button></span>}
         <span className="task-reason">{task.reason}{directory ? ` · ${directory}` : ''}</span>
       </div>
       <div className="light-cluster" aria-label={lightNames[task.light]}>

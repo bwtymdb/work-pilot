@@ -1,4 +1,5 @@
-export type Platform = 'kimi-code' | 'workbuddy' | 'kimi-work' | 'deepseek-harness'
+export type Platform = 'kimi-code' | 'workbuddy' | 'kimi-work' | 'deepseek-harness' | 'chatgpt-codex'
+export const supportsNativeResume = (platform: Platform) => ['kimi-code', 'workbuddy', 'chatgpt-codex'].includes(platform)
 export type Light = 'red' | 'yellow' | 'green'
 export type ThemeName = 'midnight' | 'yellow' | 'mint' | 'sky' | 'lavender' | 'rose' | 'custom'
 
@@ -28,6 +29,7 @@ export type TaskItem = {
   backgroundTasks?: BackgroundTask[]
   heartbeat?: boolean
   acknowledged?: boolean
+  interrupted?: boolean
   url?: string
 }
 
@@ -51,6 +53,8 @@ export type Settings = {
   workbuddyDb?: string
   kimiWorkStatusFile?: string
   dshHome?: string
+  codexHome?: string
+  platformMonitoring: Record<Platform, boolean>
   aliases: Record<string, string>
   archived: Record<string, boolean>
   overrides: Record<string, Light>
@@ -67,9 +71,11 @@ export type NotesState = { notes: NoteItem[]; activeId?: string; nasPath: string
 export type NoteShare = { ok: boolean; message: string; path?: string; link?: string; shareText?: string }
 export type BackupResult = { ok: boolean; message: string; copied: number }
 export type BoardSnapshot = { tasks: TaskItem[]; health: ConnectorHealth[]; updatedAt: number }
+export type AppInfo = { version: string }
 
 export type BoardApi = {
   getSnapshot: () => Promise<BoardSnapshot>
+  getAppInfo: () => Promise<AppInfo>
   getSettings: () => Promise<Settings>
   onSnapshot: (callback: (snapshot: BoardSnapshot) => void) => () => void
   onSettings: (callback: (settings: Settings) => void) => () => void
@@ -104,6 +110,7 @@ export type BoardApi = {
   backupNotes: (nasPath: string) => Promise<BackupResult>
   showNotes: (key: string) => void
   closeNotes: () => void
+  handoffTask: (key: string, target: Platform) => Promise<{ ok: boolean; message: string; path?: string; link?: string; resume: boolean }>
 }
 
 declare global {

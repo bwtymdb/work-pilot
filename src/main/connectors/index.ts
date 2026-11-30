@@ -4,6 +4,7 @@ import { KimiCodeConnector } from './kimi-code.ts'
 import { KimiWorkConnector } from './kimi-work.ts'
 import { WorkBuddyConnector } from './workbuddy.ts'
 import { DeepSeekHarnessConnector } from './deepseek-harness.ts'
+import { CodexConnector } from './codex.ts'
 import { StatusAlertScheduler } from '../../renderer/src/status-transitions.ts'
 import { playNativeStatusSound } from '../sound.ts'
 
@@ -20,30 +21,67 @@ export class ConnectorHub {
   readonly workBuddy: WorkBuddyConnector
   readonly kimiWork: KimiWorkConnector
   readonly deepSeekHarness: DeepSeekHarnessConnector
+  readonly codex: CodexConnector
   private readonly connectors: Connector[]
+  private readonly started = new Set<Connector>()
+  private syncQueue: Promise<void> = Promise.resolve()
   private readonly listeners = new Set<(snapshot: BoardSnapshot) => void>()
   private notifyTimer?: NodeJS.Timeout
   private heartbeatTimer?: NodeJS.Timeout
   private lastSnapshot: BoardSnapshot = { tasks: [], health: [], updatedAt: Date.now() }
-  private readonly alerts = new StatusAlertScheduler(playNativeStatusSound)
+  private readonly alerts: StatusAlertScheduler<TaskItem>
 
-  constructor(private readonly getSettings: () => Settings, backupDirectory: string) {
+  constructor(private readonly getSettings: () => Settings, backupDirectory: string, onAlert?: (light: 'red' | 'green', task: TaskItem) => void, overrides: Partial<Record<import('../../shared/types.ts').Platform, Connector>> = {}) {
+    this.alerts = new StatusAlertScheduler<TaskItem>((light, task) => {
+      if (light === 'green' && task.interrupted) return
+      playNativeStatusSound(light)
+      onAlert?.(light, task)
+    })
     const settings = getSettings()
     const home = settings.kimiCodeHome || `${process.env.USERPROFILE}/.kimi-code`
     const workbuddyDb = settings.workbuddyDb || `${process.env.USERPROFILE}/.workbuddy/workbuddy.db`
     const workFile = settings.kimiWorkStatusFile || `${process.env.APPDATA}/kimi-desktop/kimi-agent/conversation-statuses.json`
     const dshHome = settings.dshHome || process.env.DSH_HOME || `${process.env.USERPROFILE}/.dsh`
-    this.kimiCode = new KimiCodeConnector(home, () => this.scheduleNotify())
-    this.workBuddy = new WorkBuddyConnector(workbuddyDb, () => this.scheduleNotify(), backupDirectory)
-    this.kimiWork = new KimiWorkConnector(workFile, () => this.scheduleNotify())
-    this.deepSeekHarness = new DeepSeekHarnessConnector(dshHome, () => this.scheduleNotify())
-    this.connectors = [this.kimiCode, this.workBuddy, this.kimiWork, this.deepSeekHarness]
+    this.kimiCode = (overrides['kimi-code'] || new KimiCodeConnector(home, () => this.scheduleNotify())) as KimiCodeConnector
+    this.workBuddy = (overrides.workbuddy || new WorkBuddyConnector(workbuddyDb, () => this.scheduleNotify(), backupDirectory)) as WorkBuddyConnector
+    this.kimiWork = (overrides['kimi-work'] || new KimiWorkConnector(workFile, () => this.scheduleNotify())) as KimiWorkConnector
+    this.deepSeekHarness = (overrides['deepseek-harness'] || new DeepSeekHarnessConnector(dshHome, () => this.scheduleNotify())) as DeepSeekHarnessConnector
+    this.codex = (overrides['chatgpt-codex'] || new CodexConnector(settings.codexHome || `${process.env.USERPROFILE}/.codex`, () => this.scheduleNotify())) as CodexConnector
+    this.connectors = [this.kimiCode, this.workBuddy, this.kimiWork, this.deepSeekHarness, this.codex]
   }
 
   async start() {
-    await Promise.allSettled(this.connectors.map(connector => connector.start()))
+    await this.syncPlatforms()
     this.heartbeatTimer = setInterval(() => this.scheduleNotify(), 15_000)
     await this.emit()
+  }
+
+  syncPlatforms() {
+    this.syncQueue = this.syncQueue.then(async () => {
+      for (const connector of this.connectors) {
+        const enabled = this.isEnabled(connector)
+        try {
+          if (enabled && !this.started.has(connector)) {
+            await connector.start()
+            this.started.add(connector)
+          } else if (!enabled && this.started.has(connector)) {
+            await connector.stop()
+            this.started.delete(connector)
+          }
+        } catch (error) {
+          console.error('Platform monitoring toggle failed:', error)
+        }
+      }
+    })
+    return this.syncQueue
+  }
+
+  private isEnabled(connector: Connector) {
+    return this.getSettings().platformMonitoring?.[connector.getHealth().platform] !== false
+  }
+
+  private activeConnectors() {
+    return this.connectors.filter(connector => this.isEnabled(connector))
   }
 
   subscribe(listener: (snapshot: BoardSnapshot) => void) {
@@ -53,13 +91,13 @@ export class ConnectorHub {
   }
 
   async refresh() {
-    await Promise.allSettled(this.connectors.map(connector => connector.refresh()))
+    await Promise.allSettled(this.activeConnectors().map(connector => connector.refresh()))
     return this.emit()
   }
 
   async emit(): Promise<BoardSnapshot> {
     const settings = this.getSettings()
-    const tasks = this.connectors.flatMap(connector => connector.getTasks())
+    const tasks = this.activeConnectors().flatMap(connector => connector.getTasks())
       .map(task => ({
         ...task,
         title: ['kimi-work', 'deepseek-harness'].includes(task.platform) ? settings.aliases[task.key]?.trim() || task.title : task.title,
@@ -76,7 +114,9 @@ export class ConnectorHub {
     this.alerts.update(tasks)
     this.lastSnapshot = {
       tasks,
-      health: this.connectors.map(connector => connector.getHealth()),
+      health: this.connectors.map(connector => this.isEnabled(connector)
+        ? connector.getHealth()
+        : { platform: connector.getHealth().platform, connected: false, detail: '监控已关闭', stale: false }),
       updatedAt: Date.now()
     }
     for (const listener of this.listeners) listener(this.lastSnapshot)
@@ -107,6 +147,7 @@ export class ConnectorHub {
     if (key.startsWith('workbuddy:')) return this.workBuddy.getProgress(key.slice(10))
     if (key.startsWith('kimi-work:')) return this.kimiWork.getProgress(key.slice(10))
     if (key.startsWith('deepseek-harness:')) return this.deepSeekHarness.getProgress(key.slice(17))
+    if (key.startsWith('chatgpt-codex:')) return this.codex.getProgress(key.slice(14))
     throw new Error('该平台不支持进展日志')
   }
 
@@ -116,6 +157,7 @@ export class ConnectorHub {
     if (key.startsWith('workbuddy:')) return this.workBuddy.getConversation(key.slice(10))
     if (key.startsWith('kimi-work:')) return this.kimiWork.getConversation(key.slice(10))
     if (key.startsWith('deepseek-harness:')) return this.deepSeekHarness.getConversation(key.slice(17))
+    if (key.startsWith('chatgpt-codex:')) return this.codex.getConversation(key.slice(14))
     throw new Error('该平台不支持会话进展分析')
   }
 
@@ -131,6 +173,8 @@ export class ConnectorHub {
     clearTimeout(this.notifyTimer)
     clearInterval(this.heartbeatTimer)
     this.alerts.clear()
-    await Promise.allSettled(this.connectors.map(connector => connector.stop()))
+    await this.syncQueue
+    await Promise.allSettled([...this.started].map(connector => connector.stop()))
+    this.started.clear()
   }
 }

@@ -75,15 +75,15 @@ export class KimiCodeConnector {
       } catch {
         this.apiAvailable = false
       }
-      if (!this.apiAvailable) {
-        for (const entry of entries) {
-          const key = `kimi-code:${entry.sessionId}`
-          if (!existsSync(join(this.home, 'locks', 'sessions', `${entry.sessionId}.lock`)) && !this.live.has(key)) continue
-          const status = readWireStatus(join(entry.sessionDir, 'agents', 'main', 'wire.jsonl'))
-          const base = this.history.get(entry.sessionId)
-          if (status && base) this.wire.set(key, { ...base, ...status, stale: false })
-        }
+      const nextWire = new Map<string, TaskItem>()
+      for (const entry of entries) {
+        const key = `kimi-code:${entry.sessionId}`
+        if (!existsSync(join(this.home, 'locks', 'sessions', `${entry.sessionId}.lock`)) && !this.live.has(key)) continue
+        const status = readWireStatus(join(entry.sessionDir, 'agents', 'main', 'wire.jsonl'))
+        const base = this.history.get(entry.sessionId)
+        if (status && base) nextWire.set(key, { ...base, ...status, stale: false })
       }
+      this.wire = nextWire
       this.health = {
         platform: 'kimi-code', connected: true,
         detail: `${this.apiAvailable ? '官方实时状态' : '本地事件回放'} + Hooks · ${next.size} 个会话`,
@@ -172,7 +172,11 @@ export class KimiCodeConnector {
     const merged = new Map([...this.history.values()].map(task => [task.key, task]))
     if (!this.apiAvailable) for (const [key, value] of this.wire) merged.set(key, { ...merged.get(key), ...value })
     for (const [key, value] of this.live) merged.set(key, { ...merged.get(key), ...value })
-    if (this.apiAvailable) for (const [key, value] of this.apiTasks) merged.set(key, { ...merged.get(key), ...value })
+    if (this.apiAvailable) for (const [key, value] of this.apiTasks) {
+      const wire = this.wire.get(key)
+      const useWire = wire && value.light !== 'red' && (wire.updatedAt >= value.updatedAt || (value.light === 'green' && wire.light !== 'green' && wire.updatedAt >= value.updatedAt - 5000))
+      merged.set(key, useWire ? { ...merged.get(key), ...wire } : { ...merged.get(key), ...value })
+    }
     return [...merged.values()]
   }
   getHealth() { return this.health }

@@ -2,6 +2,7 @@ import { BrowserWindow, screen } from 'electron'
 import { join } from 'node:path'
 import type { DockEdge, Settings, TaskItem, WindowBounds } from '../shared/types.ts'
 
+
 export class BoardWindow {
   readonly win: BrowserWindow
   private settings: Settings
@@ -27,6 +28,8 @@ export class BoardWindow {
       minHeight: 360,
       maximizable: false,
       frame: false,
+      roundedCorners: false,
+      hasShadow: false,
       show: false,
       opacity: settings.opacity,
       alwaysOnTop: settings.alwaysOnTop,

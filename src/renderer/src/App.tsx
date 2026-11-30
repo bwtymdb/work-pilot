@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { BoardSnapshot, DockState, Light, Settings } from '../../shared/types.ts'
+import type { BoardSnapshot, DockState, Light, Settings, TaskItem } from '../../shared/types.ts'
 import { TaskRow } from './components/TaskRow.tsx'
 import { SettingsPanel } from './components/SettingsPanel.tsx'
 import { MiniDock } from './components/MiniDock.tsx'
 import { ProgressWindow } from './components/ProgressWindow.tsx'
 import { NotesWindow } from './components/NotesWindow.tsx'
+import { HandoffDialog } from './components/HandoffDialog.tsx'
 import { useTheme } from './use-theme.ts'
 import { getThemePalette } from '../../shared/theme.ts'
 import type { CSSProperties } from 'react'
@@ -16,7 +17,7 @@ export default function App() {
   const progressTaskKey = parameters.get('progress')
   const notesTaskKey = parameters.get('notes')
   const theme = useTheme()
-  return <div className="theme-root" data-theme={theme.theme} data-mode={theme.mode} style={theme.style}>
+  return <div className={notesTaskKey || progressTaskKey ? 'theme-root auxiliary-window' : 'theme-root'} data-theme={theme.theme} data-mode={theme.mode} style={theme.style}>
     {notesTaskKey ? <NotesWindow taskKey={notesTaskKey} /> : progressTaskKey ? <ProgressWindow taskKey={progressTaskKey} /> : <BoardApp />}
   </div>
 }
@@ -31,6 +32,7 @@ function BoardApp() {
   const [platform, setPlatform] = useState('all')
   const [query, setQuery] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [handoffTask, setHandoffTask] = useState<TaskItem | null>(null)
   const [message, setMessage] = useState('')
   const [refreshing, setRefreshing] = useState(false)
   const [dockState, setDockState] = useState<DockState>({ collapsed: false, edge: null })
@@ -51,10 +53,11 @@ function BoardApp() {
   useEffect(() => { setExpandedKey(null) }, [view, filter, platform, query])
 
   const pageTasks = useMemo(() => snapshot.tasks.filter(task => {
+    if (platform !== 'all' && task.platform !== platform) return false
     if (view === 'archived') return task.archived
     if (task.archived) return false
     return view !== 'focus' || task.focused
-  }), [snapshot.tasks, view])
+  }), [snapshot.tasks, view, platform])
   const counts = useMemo(() => ({
     red: pageTasks.filter(task => task.light === 'red').length,
     yellow: pageTasks.filter(task => task.light === 'yellow').length,
@@ -62,10 +65,9 @@ function BoardApp() {
   }), [pageTasks])
   const visibleTasks = useMemo(() => pageTasks.filter(task => {
     if (filter !== 'all' && task.light !== filter) return false
-    if (platform !== 'all' && task.platform !== platform) return false
     const haystack = `${task.title} ${task.cwd || ''}`.toLocaleLowerCase('zh-CN')
     return haystack.includes(query.trim().toLocaleLowerCase('zh-CN'))
-  }), [pageTasks, filter, platform, query])
+  }), [pageTasks, filter, query])
 
   async function run(action: () => Promise<unknown>, success?: string) {
     try {
@@ -113,7 +115,7 @@ function BoardApp() {
     <section className="filter-bar">
       <input className="search-input" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索任务或项目" aria-label="搜索任务或项目" />
       <select value={platform} onChange={event => setPlatform(event.target.value)} aria-label="平台筛选">
-        <option value="all">全部平台</option><option value="kimi-code">Kimi Code</option><option value="workbuddy">WorkBuddy</option><option value="kimi-work">Kimi Work</option><option value="deepseek-harness">DeepSeek Harness</option>
+        <option value="all">全部平台</option><option value="kimi-code">Kimi Code</option><option value="workbuddy">WorkBuddy</option><option value="kimi-work">Kimi Work</option><option value="deepseek-harness">DeepSeek Harness</option><option value="chatgpt-codex">ChatGPT Codex</option>
       </select>
     </section>
     <div className="list-toolbar">
@@ -134,6 +136,7 @@ function BoardApp() {
         onCancelBackground={taskId => run(async () => showResult(await window.board.cancelBackgroundTask(task.key, taskId)))}
         onShowProgress={() => window.board.showProgress(task.key)}
         onShowNotes={() => window.board.showNotes(task.key)}
+        onHandoff={() => setHandoffTask(task)}
         onAcknowledge={() => run(async () => showResult(await window.board.acknowledgeTask(task.key, !task.acknowledged)))}
       />)}
       {loaded && visibleTasks.length === 0 && <div className="empty-state"><span className="empty-lights"><i /><i /><i /></span><h2>{view === 'focus' ? '还没有重点任务' : view === 'archived' ? '没有归档会话' : '没有匹配的任务'}</h2><p>{view === 'focus' ? '在“全部对话”中点星标，把正在处理的工作加入这里。' : '切换筛选条件，或回到其他页面查看。'}</p>{view === 'focus' && <button onClick={() => setView('all')}>去全部对话选择</button>}</div>}
@@ -145,5 +148,6 @@ function BoardApp() {
       const result = await window.board.installKimiHooks()
       setMessage(result.message)
     })} />}
+    {handoffTask && <HandoffDialog task={handoffTask} onClose={() => setHandoffTask(null)} onRun={target => window.board.handoffTask(handoffTask.key, target)} />}
   </main>
 }

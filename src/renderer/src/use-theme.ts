@@ -11,5 +11,9 @@ export function useTheme() {
     return window.board.onSettings(next => setSettings(next))
   }, [])
   const palette = useMemo(() => getThemePalette(settings.theme, settings.customColor), [settings.theme, settings.customColor])
+  useEffect(() => {
+    document.documentElement.style.setProperty('--base', palette['--base'])
+    return () => { document.documentElement.style.removeProperty('--base') }
+  }, [palette])
   return { theme: settings.theme, mode: palette['--color-scheme'], style: palette as CSSProperties }
 }

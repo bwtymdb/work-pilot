@@ -12,6 +12,13 @@ export const defaultSettings: Settings = {
   theme: 'midnight',
   focused: {},
   kimiCodeOpenTarget: 'desktop',
+  platformMonitoring: {
+    'kimi-code': true,
+    workbuddy: true,
+    'kimi-work': true,
+    'deepseek-harness': true,
+    'chatgpt-codex': true
+  },
   aliases: {},
   archived: {},
   overrides: {},
@@ -57,6 +64,7 @@ export class LocalStore {
       customColor,
       focused: settings.focused ?? {},
       kimiCodeOpenTarget: settings.kimiCodeOpenTarget || 'desktop',
+      platformMonitoring: { ...defaultSettings.platformMonitoring, ...(settings.platformMonitoring ?? {}) },
       aliases: settings.aliases ?? {},
       archived: settings.archived ?? {},
       overrides: settings.overrides ?? {},

@@ -7,7 +7,9 @@ import type { NoteItem, NoteShare } from '../shared/types.ts'
 
 const { shell } = createRequire(import.meta.url)('electron') as typeof import('electron')
 
-type NoteMeta = Omit<NoteItem, 'content' | 'assetBase'>
+const defaultFontColor = '#000000'
+const legacyFontColor = '#e8eef2'
+type NoteMeta = Omit<NoteItem, 'content' | 'assetBase'> & { fontColorVersion?: 1 }
 
 export class NotesStore {
   constructor(private readonly root: string, private readonly trash: (path: string) => Promise<void> = path => shell.trashItem(path)) {}
@@ -32,10 +34,12 @@ export class NotesStore {
   }
 
   private read(taskKey: string, id: string): NoteItem {
-    const meta = JSON.parse(readFileSync(this.metaPath(taskKey, id), 'utf8')) as NoteMeta
+    const { fontColorVersion, ...meta } = JSON.parse(readFileSync(this.metaPath(taskKey, id), 'utf8')) as NoteMeta
     const file = this.contentPath(taskKey, id, meta.format)
+    const fontColor = !fontColorVersion && meta.fontColor?.toLowerCase() === legacyFontColor ? defaultFontColor : meta.fontColor
     return {
       ...meta,
+      fontColor: fontColor || defaultFontColor,
       content: existsSync(file) ? readFileSync(file, 'utf8') : '',
       assetBase: pathToFileURL(`${this.noteDir(taskKey, id)}/`).href
     }
@@ -43,7 +47,7 @@ export class NotesStore {
 
   private save(taskKey: string, note: NoteItem) {
     const { content, assetBase, ...meta } = note
-    this.writeAtomic(this.metaPath(taskKey, note.id), JSON.stringify(meta, null, 2))
+    this.writeAtomic(this.metaPath(taskKey, note.id), JSON.stringify({ ...meta, fontColorVersion: 1 }, null, 2))
     this.writeAtomic(this.contentPath(taskKey, note.id, note.format), content)
     return this.read(taskKey, note.id)
   }
@@ -62,7 +66,7 @@ export class NotesStore {
     const now = Date.now()
     return this.save(taskKey, {
       id, title: title.trim() || '未命名笔记', format: 'markdown', content: `# ${title.trim() || '未命名笔记'}\n\n`,
-      fontSize: 15, fontColor: '#e8eef2', createdAt: now, updatedAt: now
+      fontSize: 15, fontColor: defaultFontColor, createdAt: now, updatedAt: now
     })
   }
 
@@ -126,7 +130,7 @@ export class NotesStore {
     this.writeAtomic(join(directory, 'manifest.json'), JSON.stringify({ title: note.title, format: note.format, file: basename(contentFile), assets: assetFiles }, null, 2))
     return {
       ok: true, path: contentFile, link,
-      shareText: `${note.title}\n文件：${contentFile}\n链接：${link}`,
+      shareText: `${note.title}\n链接：${link}`,
       message: '已复制文件路径和链接，AI 可从该文件继续读取相对目录中的图片。'
     }
   }

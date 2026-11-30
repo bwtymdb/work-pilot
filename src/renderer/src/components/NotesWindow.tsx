@@ -231,7 +231,7 @@ export function NotesWindow({ taskKey }: { taskKey: string }) {
         </div>
       </section>
 
-      <section className={`note-editor ${preview ? 'is-preview' : ''}`} style={{ fontSize: active.fontSize, color: active.fontColor }}>
+      <section className={`note-editor ${preview ? 'is-preview' : ''} ${active.fontColor === '#000000' ? 'black-text' : ''}`} style={{ fontSize: active.fontSize, color: active.fontColor }}>
         {preview ? <MarkdownPreview note={active} /> : <textarea ref={editor} value={active.content} aria-label="笔记正文" spellCheck={false} placeholder="记录进展、问题或接下来要做的事……" onChange={event => updateActive({ content: event.target.value })} />}
       </section>
     </> : <section className="notes-empty">

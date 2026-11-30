@@ -2,19 +2,20 @@ import { closeSync, openSync, readSync, statSync } from 'node:fs'
 import type { Light } from '../../shared/types.ts'
 
 export type WireStatus = { light: Light; reason: string; updatedAt: number }
-type WireRecord = { type?: string; reason?: string; event?: { type?: string } }
+type WireRecord = { type?: string; reason?: string; event?: { type?: string; reason?: string } }
 
 export function parseWireEvents(records: WireRecord[]): Omit<WireStatus, 'updatedAt'> {
   let light: Light = 'green'
   let reason = '本轮完成 / 空闲'
   for (const record of records) {
-    const type = record.type || record.event?.type || ''
-    if (type === 'agent.turn.started') {
+    const type = record.event?.type || record.type || ''
+    if (type === 'agent.turn.started' || ['step.begin', 'tool.call', 'tool.result', 'content.part', 'llm.request'].includes(type)) {
       light = 'yellow'
       reason = '进行中'
-    } else if (type === 'turn.ended') {
-      light = record.reason === 'failed' ? 'red' : 'green'
-      reason = record.reason === 'failed' ? '执行失败，需检查' : '本轮完成 / 空闲'
+    } else if (type === 'turn.ended' || type === 'step.end') {
+      const failed = record.reason === 'failed' || record.event?.reason === 'failed'
+      light = failed ? 'red' : 'green'
+      reason = failed ? '执行失败，需检查' : '本轮完成 / 空闲'
     } else if (/permission\.request|interaction\.request|question\.request/i.test(type)) {
       light = 'red'
       reason = '需要确认或处理'
