@@ -79,8 +79,8 @@ Kimi Work 没有找到可稳定使用的公开会话深链和写接口，因此�
 
 ## 安装
 
-1. 前往 [Releases](https://github.com/bwtymdb/work-pilot/releases/latest) 下载 `WorkPilot-Setup-<version>.exe`。
-2. 运行安装程序，从桌面或开始菜单启动“Work Pilot”。
+1. 前往 [Releases](https://github.com/bwtymdb/work-pilot/releases) 下载已发布的 Windows 安装包。若所需版本只有源码，可按[构建命令](#常用命令)生成安装包。
+2. 运行安装程序，从桌面或开始菜单启动软件。新版显示为“Work Pilot”，早期版本显示为“AI 任务看板”。
 3. 在设置中点击“配置 / 修复 Kimi Code Hooks”，补充实时事件通知。
 
 当前安装包未购买代码签名证书，Windows SmartScreen 可能提示“未知发布者”。请只运行从本仓库 Release 页面下载、且能核验来源的安装包。
