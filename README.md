@@ -1,21 +1,24 @@
-# AI 任务看板
+# Work Pilot
 
-一个运行在 Windows 桌面上的本地任务监控台，用来集中查看 **WorkBuddy、Kimi Code、Kimi Work、DeepSeek Harness、ChatGPT Codex** 的会话状态。
+一个运行在 Windows 桌面上的本地工作监控台，用来集中查看 **WorkBuddy、Kimi Code、Kimi Work、DeepSeek Harness、ChatGPT Codex、Antigravity** 的桌面会话状态，并在主界面直接记录日常待办、同步企业微信待办。
 
-当你同时让多个 AI 平台处理不同项目时，不必逐个打开平台检查。把正在处理的会话点成星标，就能在“重点监控”页和屏幕边缘的小面板里持续关注；需要时再去“全部对话”查找其他会话。
+当你同时让多个 AI 平台处理不同项目时，不必逐个打开平台检查。把正在处理的会话点成星标，就能在“重点监控”页和屏幕边缘的小面板里持续关注；需要时再去“全部对话”查找其他会话。日常待办与 AI 对话在左右独立工作区中同时显示。
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%20x64-blue.svg)](https://github.com/bwtymdb/agent-task-board)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64-blue.svg)](https://github.com/bwtymdb/work-pilot)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F.svg)](https://www.electronjs.org/)
 
 ## 功能
 
 - **重点监控**：点星标即可加入，不需要分享链接、RPA 选取或手动命名。
-- **全部对话与归档会话**：自动发现五个平台的本机会话，独立归档页可取消归档并继续工作。
-- **平台独立监控开关**：设置页“平台连接”可分别启停五个平台，默认全部开启。关闭后停止采集、隐藏任务且不再刷新，Kimi Code 的本地 Hook 同步停止；重新开启后自动恢复，不影响其他平台、历史笔记或归档数据。
+- **全部对话与归档会话**：自动发现六个平台的本机桌面会话，独立归档页可取消归档并继续工作。独立终端和其他 Agent 启动的 CLI 均不监控，来源不明的旧记录也不纳入。
+- **平台独立监控开关**：设置页“平台连接”可分别启停六个平台，默认全部开启。关闭后停止采集、隐藏任务且不再刷新，Kimi Code 的本地 Hook 同步停止；重新开启后自动恢复，不影响其他平台、历史笔记或归档数据。
+- **日常待办**：主界面直接显示，无需打开额外页面。可同步企业微信 CLI 机器人视角可访问的待办，不代表企业微信客户端的全部记录；既有同步待办只读，Work Pilot 创建或拥有的待办支持双向新增、修改、完成和删除。回车新建、双击修改、悬停删除确认、圆形勾选完成，卡片可拖动排序。
+- **独立左右工作区**：待办与 AI 对话各自拥有页签、统计和筛选。分隔线可拖动并在 25%–75% 调整，双击恢复 50%；右下角调整窗口时保持比例。设置中可随时选择“待办在左 / 待办在右”，比例与方向均持久保存。
 - **DeepSeek Harness**：只读发现 `$DSH_HOME/sessions` 中的普通或压缩事件日志，接入状态、星标、提醒和每日总结。
-- **ChatGPT Codex**：只读取 `~/.codex/sessions` 中的 Codex 任务，不纳入普通 ChatGPT 对话；支持本地状态、标题、进展，以及通过 `codex://threads/<id>` 在 ChatGPT 桌面端的 Codex 中打开原任务。
-- **跨 Agent 交接**：每个任务可选择目标平台；Kimi Code、WorkBuddy、Codex 支持同平台恢复原对话，Kimi Work 和 DeepSeek Harness 只打开平台。交接文件包含项目路径、用户要求、最终结果、遗留问题及脱敏后的笔记副本；源任务运行时不会启动目标 Agent。交给 Codex 时在桌面端预填提示词，由用户确认后发送，不启动 CLI。
+- **ChatGPT Codex**：只读取 `~/.codex/sessions` 中的 Codex 桌面任务，不纳入普通 ChatGPT 对话；支持本地状态、标题、进展，以及通过 `codex://threads/<id>` 在 ChatGPT 桌面端的 Codex 中打开原任务。
+- **Antigravity**：读取本地摘要数据库中的顶层桌面会话，排除 CLI 和嵌套子会话；支持红黄绿状态、提醒和按完整标题打开原对话，不启动 `agy`。
+- **跨 Agent 交接**：每个任务可选择目标平台；Kimi Code、WorkBuddy、Codex、Antigravity 支持同平台恢复原对话，Kimi Work 和 DeepSeek Harness 只打开平台。交接文件包含项目路径、用户要求、最终结果、遗留问题及脱敏后的笔记副本；源任务运行时不会启动目标 Agent。交给 Codex 时在桌面端预填提示词，由用户确认后发送，不启动 CLI。
 - **单展开手风琴**：展开一个任务的操作区时自动收起其他任务，不需要额外点击。
 - **真实状态**：红黄绿灯来自平台，人工确认只消除当前问题，不修改平台；后续新变化会重新提醒。状态筛选生效时可点“全部状态”恢复完整列表。
 - **版本查看**：设置页底部的“关于”区域显示当前应用版本，版本号由 `app.getVersion()` 动态读取，不硬编码。
@@ -23,9 +26,9 @@
 - **状态声音与系统通知**：绿灯稳定 8 秒播放柔和完成音并显示“任务完成”，红灯稳定 2 秒播放警示音并显示“需要人工介入”；全部会话（包括未标星临时对话）均可提醒，恢复黄灯立即取消，重复刷新和首次加载不提醒。Windows 原生通知显示对话标题、平台和原因，点击后打开对应任务；不支持会话直达的平台仅打开平台。
 - **任务进展日志**：点击每条任务的“进展”，在可调整大小、可最大化的独立窗口中按天查看实际完成结果和涉及文件；支持 Esc 关闭，只读本地记录，不复述完整指令。
 - **多厂商 AI 每日总结**：AI 仅根据用户指令和每轮最终回复整理往日工作，说明完成程度、完成事项、遗留问题和建议；打开进展或每天上午 8 点自动检查，启动时补做；按任务和日期缓存，未变化不重复调用。预置主流厂商地址，配置可随时编辑，API Key 加密并脱敏显示。
-- **对话笔记**：每条任务可打开独立、可调整大小的笔记窗口；支持多个笔记选项卡、重命名、Markdown/普通文本、预览、字号、文字颜色、本地图片和自动保存。关闭选项卡前需确认，笔记移入 Windows 回收站。
+- **对话笔记**：每条任务可打开独立、可调整大小的笔记窗口；支持多个笔记选项卡、重命名、Markdown/普通文本、字号、文字颜色、本地图片和自动保存。Markdown 默认整页渲染，点入编辑、离开恢复预览，缺失图片显示占位提示。可直接 Ctrl+V 粘贴截图，也可按钮导入，重开和预览均可读取。关闭选项卡前需确认，笔记移入 Windows 回收站。
 - **AI 分享与 NAS 单向备份**：分享时复制笔记的本地路径与 `file:///` 链接，AI 可沿相对路径读取同目录图片；可手动把笔记、允许范围内的会话记录和 AI 总结备份到 NAS，不做多向同步，不删除 NAS 其他文件，不备份凭据。
-- **原对话直达**：Kimi Code 和 WorkBuddy 可打开对应会话继续工作，支持按钮和双击任务行。
+- **原对话直达**：Kimi Code、WorkBuddy、Codex、Antigravity 可打开对应会话继续工作，支持按钮和双击任务行。
 - **Kimi Code 打开偏好**：设置中可选桌面端优先或 CMD 优先，默认桌面端。
 - **仅监测 Work**：Kimi Work 只纳入 Work Agent 会话，不纳入 Chat 咨询对话。
 - **同步操作**：Kimi Code、WorkBuddy 支持同步重命名和平台归档/恢复。
@@ -76,8 +79,8 @@ Kimi Work 没有找到可稳定使用的公开会话深链和写接口，因此�
 
 ## 安装
 
-1. 前往 [Releases](https://github.com/bwtymdb/agent-task-board/releases/latest) 下载 `AgentTaskBoard-Setup-<version>.exe`。
-2. 运行安装程序，从桌面或开始菜单启动“AI 任务看板”。
+1. 前往 [Releases](https://github.com/bwtymdb/work-pilot/releases/latest) 下载 `WorkPilot-Setup-<version>.exe`。
+2. 运行安装程序，从桌面或开始菜单启动“Work Pilot”。
 3. 在设置中点击“配置 / 修复 Kimi Code Hooks”，补充实时事件通知。
 
 当前安装包未购买代码签名证书，Windows SmartScreen 可能提示“未知发布者”。请只运行从本仓库 Release 页面下载、且能核验来源的安装包。
@@ -154,8 +157,8 @@ Kimi Work 没有找到可稳定使用的公开会话深链和写接口，因此�
 推荐 Node.js 24；Node.js 22+ 为最低建议版本。
 
 ```bash
-git clone https://github.com/bwtymdb/agent-task-board.git
-cd agent-task-board
+git clone https://github.com/bwtymdb/work-pilot.git
+cd work-pilot
 npm install
 npm run dev
 ```
@@ -179,7 +182,7 @@ PowerShell 可使用 `$env:ELECTRON_MIRROR` 和 `$env:ELECTRON_BUILDER_BINARIES_
 | `npm run build` | 构建主进程、preload 和渲染进程 |
 | `npm run dist` | 重建原生依赖并生成 Windows NSIS 安装包 |
 
-安装包输出到 `release/AgentTaskBoard-Setup-<version>.exe`。
+安装包输出到 `release/WorkPilot-Setup-<version>.exe`。
 
 ## 技术结构
 
@@ -188,6 +191,7 @@ PowerShell 可使用 `$env:ELECTRON_MIRROR` 和 `$env:ELECTRON_BUILDER_BINARIES_
 - **受限 preload**：通过 `contextBridge` 暴露白名单 API；渲染进程不开放 Node.js。
 - **统一状态模型**：五个平台分别映射为 `red | yellow | green`，人工确认只处理提醒，不伪造平台状态。
 - **本地持久化**：设置和笔记通过临时文件加重命名方式原子写入；备份只复制白名单文件。
+- **待办同步服务**：CLI 客户端、原子 JSON 存储和串行同步队列分离；30 秒轮询、写后回读、删除标记、冲突保留、断网恢复和本地排序。
 
 ```text
 src/

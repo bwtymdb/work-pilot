@@ -12,7 +12,8 @@ const platformNames: Record<Platform, string> = {
   workbuddy: 'WorkBuddy',
   'kimi-work': 'Kimi Work',
   'deepseek-harness': 'DeepSeek Harness',
-  'chatgpt-codex': 'ChatGPT Codex'
+  'chatgpt-codex': 'ChatGPT Codex',
+  antigravity: 'Antigravity'
 }
 
 function message(error: unknown) {

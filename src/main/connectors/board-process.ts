@@ -4,5 +4,5 @@ export function isOwnBoardCommand(command?: string) {
   const executable = process.execPath.toLowerCase()
   const workingDirectory = process.cwd().toLowerCase()
   return value.includes('ai任务看板.exe') || value.includes(executable)
-    || (value.startsWith('npx electron ') && workingDirectory.includes('agent-task-board'))
+    || (value.startsWith('npx electron ') && (workingDirectory.includes('agent-task-board') || workingDirectory.includes('work-pilot')))
 }

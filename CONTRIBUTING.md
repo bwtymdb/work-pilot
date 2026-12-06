@@ -1,6 +1,6 @@
 # 参与贡献
 
-感谢你帮助改进 AI 任务看板。这个项目直接处理本机 AI 会话状态，因此正确性、隐私和“不过度承诺平台能力”比增加功能数量更重要。
+感谢你帮助改进 Work Pilot。这个项目直接处理本机 AI 会话状态，因此正确性、隐私和“不过度承诺平台能力”比增加功能数量更重要。
 
 ## 开始之前
 
@@ -17,8 +17,8 @@
 - 如要验证平台连接器，需要对应的 WorkBuddy、Kimi Code 或 Kimi Work 客户端
 
 ```bash
-git clone https://github.com/bwtymdb/agent-task-board.git
-cd agent-task-board
+git clone https://github.com/bwtymdb/work-pilot.git
+cd work-pilot
 npm install
 npm run dev
 ```

@@ -14,11 +14,15 @@ import { HandoffService } from './handoff.ts'
 import { syncStartupShortcut } from './startup-shortcut.ts'
 import { StatusNotificationService } from './notifications.ts'
 import { openTask } from './open-target.ts'
+import { TodoStore } from './todo-store.ts'
+import { TodoSyncService } from './todo-sync.ts'
+import { WecomTodoClient } from './wecom-todo-client.ts'
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 
 let board: BoardWindow | undefined
 let hub: ConnectorHub | undefined
+let todos: TodoSyncService | undefined
 let aiSummary: AiSummaryService | undefined
 let hookServer: HookEventServer | undefined
 let tray: Tray | undefined
@@ -46,13 +50,15 @@ else {
     const ai = new AiService({
       credentialPath: join(app.getPath('userData'), 'ai-credentials.json'),
       catalogPath: app.isPackaged ? join(process.resourcesPath, 'providers.json') : join(process.cwd(), 'resources', 'providers.json'),
-      catalogUrl: 'https://raw.githubusercontent.com/bwtymdb/agent-task-board/main/resources/providers.json',
+      catalogUrl: 'https://raw.githubusercontent.com/bwtymdb/work-pilot/main/resources/providers.json',
       getSettings: () => settings, updateSettings: saveSettings
     })
     aiSummary = new AiSummaryService(ai, hub, join(app.getPath('userData'), 'ai-summaries.json'))
     const notesStore = new NotesStore(join(app.getPath('userData'), 'notes'))
     const notesBackup = new NotesBackup(join(app.getPath('userData'), 'notes'), app.getPath('userData'), () => settings)
     const handoff = new HandoffService(hub, join(app.getPath('userData'), 'handoffs'), notesStore)
+    const todoStore = new TodoStore(join(app.getPath('userData'), 'wecom-todos.json'))
+    todos = new TodoSyncService(todoStore, new WecomTodoClient(), () => board?.broadcastAll('todos:changed', todos!.getSnapshot()))
     hookServer = new HookEventServer(hub.kimiCode, join(app.getPath('userData'), 'hook-connection.json'))
     let hookRunning = false
     const syncKimiHook = async () => {
@@ -78,7 +84,7 @@ else {
     })
     await syncKimiHook().catch(error => console.error('Hook server failed:', error instanceof Error ? error.message : error))
     registerIpc({
-      hub, board, ai, aiSummary, notesStore, notesBackup, handoff, getSettings: () => settings,
+      hub, board, ai, aiSummary, notesStore, notesBackup, handoff, todos, getSettings: () => settings,
       updateSettings: patch => board!.update(patch),
       installHooks: hookInstaller(
         hub,
@@ -91,14 +97,15 @@ else {
       board?.updateDockTasks(snapshot.tasks)
     })
     await hub.start()
+    await todos.start().catch(error => console.error('WeCom todo startup failed:', error instanceof Error ? error.message : error))
     aiSummary.start()
 
     const iconPath = app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(process.cwd(), 'resources', 'icon.png')
     tray = new Tray(nativeImage.createFromPath(iconPath))
-    tray.setToolTip('AI 任务看板 · Ctrl+Alt+Space 切换穿透')
+    tray.setToolTip('Work Pilot · Ctrl+Alt+Space 切换穿透')
     tray.on('click', () => board?.show())
     const rebuildTray = () => tray?.setContextMenu(Menu.buildFromTemplate([
-      { label: '打开看板', click: () => board?.show() },
+      { label: '打开 Work Pilot', click: () => board?.show() },
       { label: settings.clickThrough ? '关闭鼠标穿透' : '开启鼠标穿透', click: () => { board?.toggleClickThrough(); rebuildTray() } },
       { type: 'separator' },
       { label: '退出', click: () => { quitting = true; app.quit() } }
@@ -115,6 +122,7 @@ else {
     globalShortcut.unregisterAll()
     aiSummary?.stop()
     void hookServer?.stop()
+    void todos?.stop()
     void hub?.stop()
   })
   app.on('will-quit', () => tray?.destroy())

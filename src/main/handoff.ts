@@ -31,7 +31,12 @@ async function launch(target: Platform, path: string, cwd?: string): Promise<{ o
     await spawnTerminal(`kimi "${prompt}"`, cwd)
   } else if (target === 'workbuddy') await shell.openExternal('workbuddy://')
   else if (target === 'deepseek-harness') await shell.openExternal('dsh://open')
-  else {
+  else if (target === 'antigravity') {
+    const executable = join(process.env.LOCALAPPDATA || '', 'Programs', 'Antigravity', 'Antigravity.exe')
+    if (!existsSync(executable)) return { ok: false, message: '未找到 Antigravity 安装路径。' }
+    const error = await shell.openPath(executable)
+    if (error) return { ok: false, message: error }
+  } else {
     const executable = join(process.env.LOCALAPPDATA || '', 'Programs', 'Kimi', 'Kimi.exe')
     if (!existsSync(executable)) return { ok: false, message: '未找到 Kimi Work 安装路径。' }
     const error = await shell.openPath(executable)

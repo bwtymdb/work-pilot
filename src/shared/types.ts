@@ -1,5 +1,5 @@
-export type Platform = 'kimi-code' | 'workbuddy' | 'kimi-work' | 'deepseek-harness' | 'chatgpt-codex'
-export const supportsNativeResume = (platform: Platform) => ['kimi-code', 'workbuddy', 'chatgpt-codex'].includes(platform)
+export type Platform = 'kimi-code' | 'workbuddy' | 'kimi-work' | 'deepseek-harness' | 'chatgpt-codex' | 'antigravity'
+export const supportsNativeResume = (platform: Platform) => ['kimi-code', 'workbuddy', 'chatgpt-codex', 'antigravity'].includes(platform)
 export type Light = 'red' | 'yellow' | 'green'
 export type ThemeName = 'midnight' | 'yellow' | 'mint' | 'sky' | 'lavender' | 'rose' | 'custom'
 
@@ -63,6 +63,8 @@ export type Settings = {
   aiModel: string
   aiBaseUrl?: string
   nasPath?: string
+  todoSplit: number
+  todoSide: 'left' | 'right'
 }
 
 export type NoteFormat = 'markdown' | 'text'
@@ -72,6 +74,32 @@ export type NoteShare = { ok: boolean; message: string; path?: string; link?: st
 export type BackupResult = { ok: boolean; message: string; copied: number }
 export type BoardSnapshot = { tasks: TaskItem[]; health: ConnectorHealth[]; updatedAt: number }
 export type AppInfo = { version: string }
+export type TodoStatus = 'proceed' | 'finished'
+export type TodoSyncStatus = 'synced' | 'pending' | 'error' | 'conflict'
+export type TodoDeadline = { type: 'date' | 'datetime'; value: string }
+export type TodoItem = {
+  key: string
+  remoteId?: string
+  title: string
+  description: string
+  status: TodoStatus
+  readonly: boolean
+  source: 'wecom' | 'workpilot'
+  updatedAt: number
+  remoteUpdatedAt: number
+  deadline?: TodoDeadline
+  creatorName?: string
+  order: number
+  syncStatus: TodoSyncStatus
+  pendingOperation?: 'create' | 'update' | 'finish' | 'delete'
+  pendingTitle?: string
+  error?: string
+  deleted?: boolean
+}
+export type TodoSnapshot = {
+  items: TodoItem[]
+  sync: { status: 'synced' | 'pending' | 'error'; message: string; updatedAt: number }
+}
 
 export type BoardApi = {
   getSnapshot: () => Promise<BoardSnapshot>
@@ -106,10 +134,19 @@ export type BoardApi = {
   deleteNote: (key: string, id: string) => Promise<{ ok: boolean }>
   activateNote: (key: string, id: string) => Promise<void>
   importNoteImage: (key: string, id: string) => Promise<{ ok: boolean; markdown: string; message: string }>
+  pasteNoteImage: (key: string, id: string) => Promise<{ ok: boolean; markdown: string; message: string }>
   shareNote: (key: string, id: string) => Promise<NoteShare>
   backupNotes: (nasPath: string) => Promise<BackupResult>
   showNotes: (key: string) => void
   closeNotes: () => void
+  getTodos: () => Promise<TodoSnapshot>
+  onTodos: (callback: (snapshot: TodoSnapshot) => void) => () => void
+  createTodo: (title: string) => Promise<TodoItem>
+  updateTodo: (key: string, title: string) => Promise<TodoItem>
+  finishTodo: (key: string) => Promise<TodoItem>
+  deleteTodo: (key: string) => Promise<{ ok: boolean }>
+  reorderTodos: (keys: string[]) => Promise<TodoSnapshot>
+  refreshTodos: () => Promise<TodoSnapshot>
   handoffTask: (key: string, target: Platform) => Promise<{ ok: boolean; message: string; path?: string; link?: string; resume: boolean }>
 }
 

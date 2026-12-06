@@ -20,12 +20,13 @@ export class BoardWindow {
     this.settings = settings
     this.expandedBounds = settings.bounds
     this.win = new BrowserWindow({
-      width: settings.bounds?.width ?? 420,
+      width: settings.bounds?.width ?? 960,
       height: settings.bounds?.height ?? 640,
       x: settings.bounds?.x,
       y: settings.bounds?.y,
-      minWidth: 340,
+      minWidth: 680,
       minHeight: 360,
+      resizable: true,
       maximizable: false,
       frame: false,
       roundedCorners: false,

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { BoardApi, BoardSnapshot, DockState, Settings } from '../shared/types.ts'
+import type { BoardApi, BoardSnapshot, DockState, Settings, TodoSnapshot } from '../shared/types.ts'
 
 function subscribe<T>(channel: string, callback: (value: T) => void) {
   const listener = (_event: Electron.IpcRendererEvent, value: T) => callback(value)
@@ -36,10 +36,19 @@ const api: BoardApi = {
   deleteNote: (key, id) => ipcRenderer.invoke('notes:delete', key, id),
   activateNote: (key, id) => ipcRenderer.invoke('notes:activate', key, id),
   importNoteImage: (key, id) => ipcRenderer.invoke('notes:import-image', key, id),
+  pasteNoteImage: (key, id) => ipcRenderer.invoke('notes:paste-image', key, id),
   shareNote: (key, id) => ipcRenderer.invoke('notes:share', key, id),
   backupNotes: nasPath => ipcRenderer.invoke('notes:backup', nasPath),
   showNotes: key => ipcRenderer.send('notes:show', key),
   closeNotes: () => ipcRenderer.send('notes:close'),
+  getTodos: () => ipcRenderer.invoke('todos:get'),
+  onTodos: callback => subscribe<TodoSnapshot>('todos:changed', callback),
+  createTodo: title => ipcRenderer.invoke('todos:create', title),
+  updateTodo: (key, title) => ipcRenderer.invoke('todos:update', key, title),
+  finishTodo: key => ipcRenderer.invoke('todos:finish', key),
+  deleteTodo: key => ipcRenderer.invoke('todos:delete', key),
+  reorderTodos: keys => ipcRenderer.invoke('todos:reorder', keys),
+  refreshTodos: () => ipcRenderer.invoke('todos:refresh'),
   handoffTask: (key, target) => ipcRenderer.invoke('task:handoff', key, target),
   installKimiHooks: () => ipcRenderer.invoke('kimi:install-hooks'),
   toggleClickThrough: () => ipcRenderer.invoke('window:toggle-click-through'),

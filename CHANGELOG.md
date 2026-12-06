@@ -4,6 +4,50 @@
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-02
+
+### 变更
+
+- Markdown 笔记默认整页渲染，点入正文编辑，失焦或点击正文外恢复预览，不再要求手动切换。
+- 移除独立标题栏和预览按钮，标题与格式切换并入工具栏，压缩页签、工具栏和底部留白；图片缺失显示占位提示。
+- 产品显示名统一为 Work Pilot，GitHub 仓库更名为 bwtymdb/work-pilot，沿用原应用数据目录和标识。
+
+## [0.10.1] - 2026-12-02
+
+### 修复
+
+- 恢复没有桌面锁文件但含 `kimi_code_composer` 元数据的 Kimi Code 桌面历史会话，星标旧会话可重新显示和搜索；CLI 与无桌面证据记录继续排除。
+- 经 Antigravity 独立复核，桌面证据改为结构化元数据识别，避免正文或工具输出误命中；分块读取关闭文件句柄，缓存记录 wire 路径、大小和修改时间，缺少会话目录时不写入负缓存。
+
+## [0.10.0] - 2026-12-02
+
+### 新增
+
+- 笔记支持直接 Ctrl+V 粘贴 Windows 剪贴板图片，保存到当前笔记资源目录并插入光标位置；Markdown 图片独立成行，普通文本粘贴保持不变。
+- 新增 Antigravity 桌面端监控、独立平台开关和按完整标题打开原对话，CLI 与嵌套子会话不纳入。
+- 所有平台统一只监控桌面端，Kimi Code、Codex 的独立 CLI、Agent 子会话和来源不明旧记录均不进入列表、统计或通知。
+
+### 修复
+
+- 设置页不再叠加主工作区分隔线，设置标题及可见旧称统一为 WorkPilot。
+
+## [0.9.1] - 2026-12-01
+
+### 变更
+
+- 主界面“企业微信待办”更名为“日常待办”，明确待办由本地记录与平台同步共同组成。
+- 说明企业微信同步使用机器人视角接口，仅覆盖机器人创建或授权用户参与的记录，不等同于客户端全部待办。
+
+## [0.9.0] - 2026-12-01
+
+### 新增
+
+- 产品更名为 WorkPilot，主界面新增企业微信待办与 AI 对话左右独立工作区。
+- 真人创建的既有待办只读；WorkPilot 创建或拥有的待办支持双向创建、修改、完成、删除和写后回读。
+- 待办支持回车新建、双击修改、悬停删除确认、圆形勾选完成和本地拖动排序，无待办搜索框或固定操作按钮组。
+- 分隔线可拖动并在 25%–75% 调整，双击恢复 50%；窗口缩放保持比例，设置中可切换待办在左/右，方向与比例持久保存。
+- 同步服务支持串行队列、分页读取、断网恢复、删除标记、冲突保留和本地原子存储；改名保留原数据目录、设置、笔记与开机启动。
+
 ## [0.8.3] - 2026-11-30
 
 ### 新增
@@ -246,15 +290,15 @@
 - Kimi Work 缺少公开完整标题接口时以短 ID 显示，可设置别名。
 - 安装包未购买代码签名证书。
 
-[0.4.4]: https://github.com/bwtymdb/agent-task-board/releases/tag/v0.4.4
-[0.4.3]: https://github.com/bwtymdb/agent-task-board/releases/tag/v0.4.3
-[0.4.2]: https://github.com/bwtymdb/agent-task-board/releases/tag/v0.4.2
-[0.4.1]: https://github.com/bwtymdb/agent-task-board/releases/tag/v0.4.1
-[0.4.0]: https://github.com/bwtymdb/agent-task-board/releases/tag/v0.4.0
-[0.3.0]: https://github.com/bwtymdb/agent-task-board/releases/tag/v0.3.0
-[0.2.2]: https://github.com/bwtymdb/agent-task-board/releases/tag/v0.2.2
-[0.2.1]: https://github.com/bwtymdb/agent-task-board/releases/tag/v0.2.1
-[0.2.0]: https://github.com/bwtymdb/agent-task-board/releases/tag/v0.2.0
-[0.1.2]: https://github.com/bwtymdb/agent-task-board/releases/tag/v0.1.2
-[0.1.1]: https://github.com/bwtymdb/agent-task-board/releases/tag/v0.1.1
-[0.1.0]: https://github.com/bwtymdb/agent-task-board/releases/tag/v0.1.0
+[0.4.4]: https://github.com/bwtymdb/work-pilot/releases/tag/v0.4.4
+[0.4.3]: https://github.com/bwtymdb/work-pilot/releases/tag/v0.4.3
+[0.4.2]: https://github.com/bwtymdb/work-pilot/releases/tag/v0.4.2
+[0.4.1]: https://github.com/bwtymdb/work-pilot/releases/tag/v0.4.1
+[0.4.0]: https://github.com/bwtymdb/work-pilot/releases/tag/v0.4.0
+[0.3.0]: https://github.com/bwtymdb/work-pilot/releases/tag/v0.3.0
+[0.2.2]: https://github.com/bwtymdb/work-pilot/releases/tag/v0.2.2
+[0.2.1]: https://github.com/bwtymdb/work-pilot/releases/tag/v0.2.1
+[0.2.0]: https://github.com/bwtymdb/work-pilot/releases/tag/v0.2.0
+[0.1.2]: https://github.com/bwtymdb/work-pilot/releases/tag/v0.1.2
+[0.1.1]: https://github.com/bwtymdb/work-pilot/releases/tag/v0.1.1
+[0.1.0]: https://github.com/bwtymdb/work-pilot/releases/tag/v0.1.0

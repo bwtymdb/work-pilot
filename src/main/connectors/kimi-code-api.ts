@@ -70,13 +70,16 @@ export class KimiCodeApi {
         : failed ? mapNativeStatus('kimi-code', 'failed')
         : session.busy || session.main_turn_active ? mapNativeStatus('kimi-code', 'working')
         : mapNativeStatus('kimi-code', 'completed')
+      const mainTurnActive = typeof session.main_turn_active === 'boolean'
+        ? session.main_turn_active
+        : session.busy === false ? false : undefined
       return {
         key: `kimi-code:${session.id}`, nativeId: session.id, platform: 'kimi-code',
         title: session.title || '未命名 Kimi Code 会话', cwd: session.metadata?.cwd,
         light: mapped.light, reason: session.busy && !session.main_turn_active ? '后台任务进行中' : mapped.reason,
         updatedAt: Date.parse(session.updated_at || '') || Date.now(),
         archived: Boolean(session.archived), unread: false, stale: false, focused: false,
-        mainTurnActive: session.main_turn_active
+        mainTurnActive
       }
     })
   }

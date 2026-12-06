@@ -2,7 +2,29 @@ import { closeSync, openSync, readSync, statSync } from 'node:fs'
 import type { Light } from '../../shared/types.ts'
 
 export type WireStatus = { light: Light; reason: string; updatedAt: number }
-type WireRecord = { type?: string; reason?: string; event?: { type?: string; reason?: string } }
+type WireRecord = {
+  type?: string
+  reason?: string
+  time?: number
+  timestamp?: number | string
+  event?: { type?: string; reason?: string; time?: number; timestamp?: number | string }
+}
+
+function parseTimestamp(value: unknown) {
+  if (typeof value === 'number') return Number.isFinite(value) && value > 0 ? value : 0
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
+  }
+  return 0
+}
+
+function recordTime(record: WireRecord) {
+  return parseTimestamp(record.time)
+    || parseTimestamp(record.timestamp)
+    || parseTimestamp(record.event?.time)
+    || parseTimestamp(record.event?.timestamp)
+}
 
 export function parseWireEvents(records: WireRecord[]): Omit<WireStatus, 'updatedAt'> {
   let light: Light = 'green'
@@ -29,7 +51,8 @@ export function parseWireEvents(records: WireRecord[]): Omit<WireStatus, 'update
 
 export function readWireStatus(filePath: string): WireStatus | undefined {
   try {
-    const size = statSync(filePath).size
+    const stat = statSync(filePath)
+    const size = stat.size
     const length = Math.min(size, 2 * 1024 * 1024)
     const buffer = Buffer.alloc(length)
     const fd = openSync(filePath, 'r')
@@ -38,7 +61,8 @@ export function readWireStatus(filePath: string): WireStatus | undefined {
       try { return [JSON.parse(line) as WireRecord] } catch { return [] }
     })
     if (!records.length) return undefined
-    return { ...parseWireEvents(records), updatedAt: statSync(filePath).mtimeMs }
+    const latestEventTime = records.reduce((latest, record) => Math.max(latest, recordTime(record)), 0)
+    return { ...parseWireEvents(records), updatedAt: latestEventTime || stat.mtimeMs }
   } catch {
     return undefined
   }

@@ -8,8 +8,15 @@ export function compareTasks(a: TaskItem, b: TaskItem) {
     || a.title.localeCompare(b.title, 'zh-CN')
 }
 
+export const HEARTBEAT_TIMEOUT_MS = 90_000
+export const KIMI_WIRE_STALE_MS = 10 * 60_000
+
 export function reconcileHeartbeat(item: TaskItem, now: number) {
-  if (item.heartbeat && !item.mainTurnActive && item.light === 'yellow' && now - item.updatedAt > 90_000) {
+  if (item.light !== 'yellow' || item.mainTurnActive) return item
+  if (item.heartbeat && now - item.updatedAt > HEARTBEAT_TIMEOUT_MS) {
+    return { ...item, light: 'red' as const, reason: '状态中断，请检查原平台', stale: true }
+  }
+  if (item.platform === 'kimi-code' && !item.heartbeat && !(item.backgroundTasks?.length) && now - item.updatedAt > KIMI_WIRE_STALE_MS) {
     return { ...item, light: 'red' as const, reason: '状态中断，请检查原平台', stale: true }
   }
   return item

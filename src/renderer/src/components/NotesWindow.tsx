@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
+import type { ClipboardEvent } from 'react'
 import type { NoteItem } from '../../../shared/types.ts'
 
 function inlineMarkup(text: string) {
@@ -17,13 +18,19 @@ function assetUrl(note: NoteItem, source: string) {
   return new URL(encoded, note.assetBase).href
 }
 
+function PreviewImage({ note, source, alt }: { note: NoteItem; source: string; alt: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return <div className="image-error" role="img" aria-label={`图片无法读取：${alt}`}>图片无法读取：{alt || source}</div>
+  return <figure><img src={assetUrl(note, source)} alt={alt} onError={() => setFailed(true)} /><figcaption>{alt}</figcaption></figure>
+}
+
 export function MarkdownPreview({ note }: { note: NoteItem }) {
   if (note.format === 'text') return <pre className="plain-preview">{note.content}</pre>
   const lines = note.content.split(/\r?\n/)
   return <div className="markdown-preview">
     {lines.map((line, index) => {
       const image = line.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/)
-      if (image) return <figure key={index}><img src={assetUrl(note, image[2])} alt={image[1]} /><figcaption>{image[1]}</figcaption></figure>
+      if (image) return <PreviewImage key={index} note={note} source={image[2]} alt={image[1]} />
       const heading = line.match(/^(#{1,3})\s+(.+)$/)
       if (heading) {
         const Tag = `h${heading[1].length}` as 'h1' | 'h2' | 'h3'
@@ -41,7 +48,7 @@ export function NotesWindow({ taskKey }: { taskKey: string }) {
   const [notes, setNotes] = useState<NoteItem[]>([])
   const [activeId, setActiveId] = useState<string>()
   const [nasPath, setNasPath] = useState('')
-  const [preview, setPreview] = useState(false)
+  const [preview, setPreview] = useState(true)
   const [nasOpen, setNasOpen] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -50,6 +57,7 @@ export function NotesWindow({ taskKey }: { taskKey: string }) {
   const [message, setMessage] = useState('')
   const editor = useRef<HTMLTextAreaElement>(null)
   const active = notes.find(note => note.id === activeId)
+  const showPreview = preview && active?.format === 'markdown'
 
   useEffect(() => {
     window.board.getNotes(taskKey).then(state => {
@@ -162,7 +170,19 @@ export function NotesWindow({ taskKey }: { taskKey: string }) {
     try {
       const result = await window.board.importNoteImage(taskKey, active.id)
       if (!result.ok) return
-      insert(active.format === 'markdown' ? result.markdown : result.markdown.match(/\(([^)]+)\)$/)?.[1] || result.markdown)
+      insert(active.format === 'markdown' ? `\n${result.markdown}\n` : result.markdown.match(/\(([^)]+)\)$/)?.[1] || result.markdown)
+    } catch (error) { showError(error) }
+  }
+
+  async function pasteImage(event: ClipboardEvent<HTMLTextAreaElement>) {
+    if (!active) return
+    const hasImage = Array.from(event.clipboardData.items).some(item => item.kind === 'file' && item.type.startsWith('image/'))
+    if (!hasImage) return
+    event.preventDefault()
+    try {
+      const result = await window.board.pasteNoteImage(taskKey, active.id)
+      if (!result.ok) { setMessage(result.message); return }
+      insert(active.format === 'markdown' ? `\n${result.markdown}\n` : result.markdown.match(/\(([^)]+)\)$/)?.[1] || result.markdown)
     } catch (error) { showError(error) }
   }
 
@@ -190,7 +210,10 @@ export function NotesWindow({ taskKey }: { taskKey: string }) {
     window.board.closeNotes()
   }
 
-  return <main className="notes-window">
+  return <main className="notes-window" onMouseDown={event => {
+    const target = event.target as HTMLElement
+    if (!target.closest('.note-editor') && !target.closest('.format-tools')) setPreview(true)
+  }}>
     <header className="notes-header">
       <div><span className="eyebrow">CONVERSATION NOTES</span><h1>对话笔记</h1></div>
       <div className="notes-header-actions"><span className="local-only">本机保存 · 图片随笔记存放</span><button onClick={() => void closeWindow()}>关闭 <span>Esc</span></button></div>
@@ -207,32 +230,33 @@ export function NotesWindow({ taskKey }: { taskKey: string }) {
     </nav>
 
     {active ? <>
-      <section className="note-titlebar">
-        <input value={title} maxLength={100} aria-label="笔记标题" onChange={event => setTitle(event.target.value)} onBlur={() => void renameNote()} onKeyDown={event => { if (event.key === 'Enter') void renameNote() }} />
-        <button className="rename-note" onClick={() => void renameNote()}>保存标题</button>
-        <div className="format-switch" aria-label="笔记格式">
-          <button className={active.format === 'markdown' ? 'active' : ''} onClick={() => updateActive({ format: 'markdown' })}>Markdown</button>
-          <button className={active.format === 'text' ? 'active' : ''} onClick={() => updateActive({ format: 'text' })}>普通文本</button>
+      <section className="editor-toolbar" aria-label="编辑工具" role="toolbar">
+        <div className="note-title-controls" role="group" aria-label="标题与格式">
+          <input className="note-title-input" value={title} maxLength={100} aria-label="笔记标题" onChange={event => setTitle(event.target.value)} onBlur={() => void renameNote()} onKeyDown={event => { if (event.key === 'Enter') void renameNote() }} />
+          <div className="format-switch" aria-label="笔记格式">
+            <button className={active.format === 'markdown' ? 'active' : ''} onClick={() => updateActive({ format: 'markdown' })}>Markdown</button>
+            <button className={active.format === 'text' ? 'active' : ''} onClick={() => updateActive({ format: 'text' })}>普通文本</button>
+          </div>
         </div>
-      </section>
-
-      <section className="editor-toolbar" aria-label="编辑工具">
-        <div className="format-tools">
-          <button disabled={active.format !== 'markdown' || preview} onClick={() => insert('# ', '', '标题')}>H1</button>
-          <button disabled={active.format !== 'markdown' || preview} className="bold-tool" onClick={() => insert('**', '**', '加粗文字')}>B</button>
-          <button disabled={active.format !== 'markdown' || preview} onClick={() => insert('- ', '', '列表项')}>列表</button>
-          <button disabled={active.format !== 'markdown' || preview} onClick={() => insert('[', '](https://)', '链接文字')}>链接</button>
-          <button disabled={preview} onClick={() => void importImage()}>插入图片</button>
+        <div className="format-tools" role="group" aria-label="格式工具" onMouseDown={event => event.preventDefault()}>
+          <button disabled={active.format !== 'markdown' || showPreview} onClick={() => insert('# ', '', '标题')}>H1</button>
+          <button disabled={active.format !== 'markdown' || showPreview} className="bold-tool" onClick={() => insert('**', '**', '加粗文字')}>B</button>
+          <button disabled={active.format !== 'markdown' || showPreview} onClick={() => insert('- ', '', '列表项')}>列表</button>
+          <button disabled={active.format !== 'markdown' || showPreview} onClick={() => insert('[', '](https://)', '链接文字')}>链接</button>
+          <button disabled={showPreview} onClick={() => void importImage()}>插入图片</button>
         </div>
-        <div className="appearance-tools">
+        <div className="appearance-tools" role="group" aria-label="外观">
           <label>字号 <select value={active.fontSize} onChange={event => updateActive({ fontSize: Number(event.target.value) })}>{[13, 15, 17, 20, 24].map(size => <option key={size} value={size}>{size}</option>)}</select></label>
           <label>颜色 <input type="color" value={active.fontColor} onChange={event => updateActive({ fontColor: event.target.value })} /></label>
-          <button className={`preview-toggle ${preview ? 'active' : ''}`} onClick={() => setPreview(value => !value)}>{preview ? '继续编辑' : '预览'}</button>
         </div>
       </section>
 
-      <section className={`note-editor ${preview ? 'is-preview' : ''} ${active.fontColor === '#000000' ? 'black-text' : ''}`} style={{ fontSize: active.fontSize, color: active.fontColor }}>
-        {preview ? <MarkdownPreview note={active} /> : <textarea ref={editor} value={active.content} aria-label="笔记正文" spellCheck={false} placeholder="记录进展、问题或接下来要做的事……" onChange={event => updateActive({ content: event.target.value })} />}
+      <section className={`note-editor ${showPreview ? 'is-preview' : ''} ${active.fontColor === '#000000' ? 'black-text' : ''}`} style={{ fontSize: active.fontSize, color: active.fontColor }} onClick={() => {
+        if (!showPreview) return
+        setPreview(false)
+        requestAnimationFrame(() => editor.current?.focus())
+      }}>
+        {showPreview ? <MarkdownPreview note={active} /> : <textarea ref={editor} value={active.content} aria-label="笔记正文" spellCheck={false} placeholder="记录进展、问题或接下来要做的事……" onFocus={() => setPreview(false)} onBlur={() => setPreview(true)} onPaste={event => void pasteImage(event)} onChange={event => updateActive({ content: event.target.value })} />}
       </section>
     </> : <section className="notes-empty">
       <span>＋</span><h2>{loaded ? '为这个对话建立第一篇笔记' : '正在打开笔记'}</h2>

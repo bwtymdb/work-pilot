@@ -1,12 +1,12 @@
 {
   "name": "agent-task-board",
-  "version": "0.8.3",
-  "description": "Local Windows mission control for WorkBuddy, Kimi Code and Kimi Work",
+  "version": "0.10.2",
+  "description": "Work Pilot for Windows with AI session monitoring, WeCom todos, and conversation notes",
   "author": "bwtymdb",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bwtymdb/agent-task-board.git"
+    "url": "git+https://github.com/bwtymdb/work-pilot.git"
   },
   "main": "out/main/index.cjs",
   "type": "module",
@@ -21,7 +21,7 @@
     "@anthropic-ai/sdk": "^1.3.0",
     "better-sqlite3": "^13.0.3",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",

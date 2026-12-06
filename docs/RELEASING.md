@@ -24,7 +24,7 @@ npm run build
 npm run dist
 ```
 
-必须实际安装生成的 `release/AgentTaskBoard-Setup-<version>.exe`，并验证：
+必须实际安装生成的 `release/WorkPilot-Setup-<version>.exe`，并验证：
 
 - 三个平台的真实会话和中文标题可显示。
 - Kimi Code 老会话无需重启即可识别黄/绿状态，Hook 身份校验和安装后脚本路径正确。
@@ -52,8 +52,8 @@ PowerShell 可使用 `$env:ELECTRON_MIRROR` 和 `$env:ELECTRON_BUILDER_BINARIES_
 默认产物：
 
 ```text
-release/AgentTaskBoard-Setup-<version>.exe
-release/AgentTaskBoard-Setup-<version>.exe.blockmap
+release/WorkPilot-Setup-<version>.exe
+release/WorkPilot-Setup-<version>.exe.blockmap
 ```
 
 当前未配置自动更新，`.blockmap` 可保留供后续版本使用，不是用户安装的必需文件。
@@ -74,12 +74,12 @@ Release Notes 至少包括：
 
 ```bash
 gh release create v<major.minor.patch> \
-  "release/AgentTaskBoard-Setup-<major.minor.patch>.exe" \
-  --title "AI 任务看板 v<major.minor.patch>" \
+  "release/WorkPilot-Setup-<major.minor.patch>.exe" \
+  --title "Work Pilot v<major.minor.patch>" \
   --notes-file RELEASE_NOTES.md
 ```
 
-`RELEASE_NOTES.md` 是发布时临时编写的说明，不应包含真实会话或账号信息。执行发布前确认 `gh auth status` 正常，并确认目标仓库确为 `bwtymdb/agent-task-board`。
+`RELEASE_NOTES.md` 是发布时临时编写的说明，不应包含真实会话或账号信息。执行发布前确认 `gh auth status` 正常，并确认目标仓库确为 `bwtymdb/work-pilot`。
 
 ## 5. 发布后
 

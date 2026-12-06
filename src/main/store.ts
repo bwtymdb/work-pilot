@@ -17,8 +17,11 @@ export const defaultSettings: Settings = {
     workbuddy: true,
     'kimi-work': true,
     'deepseek-harness': true,
-    'chatgpt-codex': true
+    'chatgpt-codex': true,
+    antigravity: true
   },
+  todoSplit: 50,
+  todoSide: 'left',
   aliases: {},
   archived: {},
   overrides: {},
@@ -65,6 +68,8 @@ export class LocalStore {
       focused: settings.focused ?? {},
       kimiCodeOpenTarget: settings.kimiCodeOpenTarget || 'desktop',
       platformMonitoring: { ...defaultSettings.platformMonitoring, ...(settings.platformMonitoring ?? {}) },
+      todoSplit: Math.max(25, Math.min(75, Number(settings.todoSplit) || 50)),
+      todoSide: settings.todoSide === 'right' ? 'right' : 'left',
       aliases: settings.aliases ?? {},
       archived: settings.archived ?? {},
       overrides: settings.overrides ?? {},

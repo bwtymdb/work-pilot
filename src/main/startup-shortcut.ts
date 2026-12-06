@@ -5,7 +5,9 @@ import { dirname, join } from 'node:path'
 export function syncStartupShortcut(enabled: boolean) {
   if (process.platform !== 'win32') return
   const directory = join(process.env.APPDATA!, 'Microsoft/Windows/Start Menu/Programs/Startup')
-  const link = join(directory, 'AI Task Board.lnk')
+  const link = join(directory, 'WorkPilot.lnk')
+  const legacy = join(directory, 'AI Task Board.lnk')
+  if (existsSync(legacy)) unlinkSync(legacy)
   if (!enabled) {
     if (existsSync(link)) unlinkSync(link)
     return

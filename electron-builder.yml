@@ -1,5 +1,5 @@
 appId: local.agenttaskboard
-productName: AI任务看板
+productName: Work Pilot
 directories:
   output: release
 files:
@@ -19,17 +19,20 @@ extraResources:
     to: alert.wav
   - from: resources/open-kimi-code-session.ps1
     to: open-kimi-code-session.ps1
+  - from: resources/open-antigravity-session.ps1
+    to: open-antigravity-session.ps1
 win:
+  executableName: WorkPilot
   icon: resources/icon.png
   target:
     - target: nsis
       arch: [x64]
-  artifactName: AgentTaskBoard-Setup-${version}.${ext}
+  artifactName: WorkPilot-Setup-${version}.${ext}
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   perMachine: false
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: AI任务看板
+  shortcutName: Work Pilot
 npmRebuild: true

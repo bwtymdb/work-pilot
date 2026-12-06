@@ -11,7 +11,7 @@ const themes: { id: ThemeName; name: string; color: string }[] = [
   { id: 'rose', name: '樱花粉', color: '#f6d9dc' }
 ]
 
-const platformNames = { 'kimi-code': 'Kimi Code', workbuddy: 'WorkBuddy', 'kimi-work': 'Kimi Work', 'deepseek-harness': 'DeepSeek Harness', 'chatgpt-codex': 'ChatGPT Codex' }
+const platformNames = { 'kimi-code': 'Kimi Code', workbuddy: 'WorkBuddy', 'kimi-work': 'Kimi Work', 'deepseek-harness': 'DeepSeek Harness', 'chatgpt-codex': 'ChatGPT Codex', antigravity: 'Antigravity' }
 
 type Props = {
   settings: Settings
@@ -32,9 +32,9 @@ export function SettingsPanel({ settings, health, onUpdate, onInstallHooks, onCl
       .catch(() => { if (active) setVersion('未知') })
     return () => { active = false }
   }, [])
-  return <section className="settings-panel" aria-label="看板设置">
+  return <section className="settings-panel" aria-label="Work Pilot 设置">
     <header className="panel-header">
-      <div><span className="eyebrow">CONTROL</span><h2>看板设置</h2></div>
+      <div><span className="eyebrow">CONTROL</span><h2>Work Pilot 设置</h2></div>
       <button className="icon-button" onClick={onClose} aria-label="关闭设置">×</button>
     </header>
     <div className="settings-scroll">
@@ -66,9 +66,17 @@ export function SettingsPanel({ settings, health, onUpdate, onInstallHooks, onCl
         </select>
         <p className="setting-note">桌面端会按完整会话标题定位；找不到时明确提示，不自动改开 CMD。其他平台目前使用已验证的桌面入口。</p>
       </div>
+      <div className="layout-direction-setting">
+        <span>待办与 AI 对话布局</span>
+        <div className="layout-direction-options" role="group" aria-label="布局方向">
+          <button className={settings.todoSide === 'left' ? 'selected' : ''} aria-pressed={settings.todoSide === 'left'} onClick={() => onUpdate({ todoSide: 'left' })}>待办在左</button>
+          <button className={settings.todoSide === 'right' ? 'selected' : ''} aria-pressed={settings.todoSide === 'right'} onClick={() => onUpdate({ todoSide: 'right' })}>待办在右</button>
+        </div>
+        <p className="setting-note">切换后立即生效并保存，不影响当前左右比例。</p>
+      </div>
       <label className="toggle-row"><span><strong>窗口置顶</strong><small>始终显示在普通窗口上方</small></span><input type="checkbox" checked={settings.alwaysOnTop} onChange={event => onUpdate({ alwaysOnTop: event.target.checked })} /></label>
       <label className="toggle-row"><span><strong>鼠标穿透</strong><small>点击落到下层应用 · Ctrl+Alt+Space 恢复</small></span><input type="checkbox" checked={settings.clickThrough} onChange={event => onUpdate({ clickThrough: event.target.checked })} /></label>
-      <label className="toggle-row"><span><strong>开机启动</strong><small>登录 Windows 后启动看板</small></span><input type="checkbox" checked={settings.autoStart} onChange={event => onUpdate({ autoStart: event.target.checked })} /></label>
+      <label className="toggle-row"><span><strong>开机启动</strong><small>登录 Windows 后启动 Work Pilot</small></span><input type="checkbox" checked={settings.autoStart} onChange={event => onUpdate({ autoStart: event.target.checked })} /></label>
 
       <AiSettings />
 
@@ -90,9 +98,9 @@ export function SettingsPanel({ settings, health, onUpdate, onInstallHooks, onCl
         <label>Kimi Work 状态文件<input defaultValue={settings.kimiWorkStatusFile || ''} placeholder="%APPDATA%\kimi-desktop\kimi-agent\conversation-statuses.json" onBlur={event => onUpdate({ kimiWorkStatusFile: event.target.value || undefined })} /></label>
         <label>DeepSeek Harness 数据目录<input defaultValue={settings.dshHome || ''} placeholder="%USERPROFILE%\.dsh（优先使用 DSH_HOME 环境变量）" onBlur={event => onUpdate({ dshHome: event.target.value || undefined })} /></label>
         <label>Codex 数据目录<input defaultValue={settings.codexHome || ''} placeholder="%USERPROFILE%\.codex" onBlur={event => onUpdate({ codexHome: event.target.value || undefined })} /></label>
-        <p className="setting-note">自定义目录在重启看板后生效。监控保持只读，只有你主动重命名或归档时才执行受限回写。</p>
+        <p className="setting-note">自定义目录在重启 Work Pilot 后生效。监控保持只读，只有你主动重命名或归档时才执行受限回写。</p>
       </div>}
-      <div className="app-about"><span>AI 任务看板</span><code className="app-version">版本 {version || '读取中…'}</code></div>
+      <div className="app-about"><span>Work Pilot</span><code className="app-version">版本 {version || '读取中…'}</code></div>
     </div>
   </section>
 }

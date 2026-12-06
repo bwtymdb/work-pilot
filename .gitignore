@@ -8,3 +8,8 @@ release/
 !.env.example
 *.local
 .DS_Store
+.superpowers/brainstorm/
+*.key
+*.pem
+*.p12
+secrets/

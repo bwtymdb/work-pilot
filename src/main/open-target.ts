@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { TaskItem } from '../shared/types.ts'
 import { openCodexSession } from './codex-open.ts'
+import { openAntigravitySession } from './antigravity-open.ts'
 
 function firstExisting(candidates: string[]) {
   return candidates.find(candidate => candidate && existsSync(candidate))
@@ -53,6 +54,7 @@ export async function openTask(task: TaskItem, kimiCodeTarget: 'desktop' | 'cli'
     }
   }
   if (task.platform === 'chatgpt-codex') return openCodexSession(task.nativeId, task.cwd)
+  if (task.platform === 'antigravity') return openAntigravitySession(task)
   if (task.platform === 'workbuddy') {
     await shell.openExternal(`workbuddy://chat/${encodeURIComponent(task.nativeId)}`)
     return { ok: true, message: '已在 WorkBuddy 中打开原对话。' }

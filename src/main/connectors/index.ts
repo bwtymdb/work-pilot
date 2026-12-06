@@ -1,3 +1,4 @@
+import { dirname, join } from 'node:path'
 import { compareTasks, reconcileHeartbeat } from '../../shared/status.ts'
 import type { BoardSnapshot, ConnectorHealth, Settings, TaskItem } from '../../shared/types.ts'
 import { KimiCodeConnector } from './kimi-code.ts'
@@ -5,8 +6,10 @@ import { KimiWorkConnector } from './kimi-work.ts'
 import { WorkBuddyConnector } from './workbuddy.ts'
 import { DeepSeekHarnessConnector } from './deepseek-harness.ts'
 import { CodexConnector } from './codex.ts'
+import { AntigravityConnector } from './antigravity.ts'
 import { StatusAlertScheduler } from '../../renderer/src/status-transitions.ts'
 import { playNativeStatusSound } from '../sound.ts'
+import { NestedCliDetector, NestedSessionStore } from '../nested-cli.ts'
 
 type Connector = {
   start: () => Promise<void>
@@ -22,6 +25,7 @@ export class ConnectorHub {
   readonly kimiWork: KimiWorkConnector
   readonly deepSeekHarness: DeepSeekHarnessConnector
   readonly codex: CodexConnector
+  readonly antigravity: AntigravityConnector
   private readonly connectors: Connector[]
   private readonly started = new Set<Connector>()
   private syncQueue: Promise<void> = Promise.resolve()
@@ -31,7 +35,7 @@ export class ConnectorHub {
   private lastSnapshot: BoardSnapshot = { tasks: [], health: [], updatedAt: Date.now() }
   private readonly alerts: StatusAlertScheduler<TaskItem>
 
-  constructor(private readonly getSettings: () => Settings, backupDirectory: string, onAlert?: (light: 'red' | 'green', task: TaskItem) => void, overrides: Partial<Record<import('../../shared/types.ts').Platform, Connector>> = {}) {
+  constructor(private readonly getSettings: () => Settings, backupDirectory: string, onAlert?: (light: 'red' | 'green', task: TaskItem) => void, overrides: Partial<Record<import('../../shared/types.ts').Platform, Connector>> = {}, nestedSessionPath = join(dirname(backupDirectory), 'nested-sessions.json')) {
     this.alerts = new StatusAlertScheduler<TaskItem>((light, task) => {
       if (light === 'green' && task.interrupted) return
       playNativeStatusSound(light)
@@ -42,12 +46,14 @@ export class ConnectorHub {
     const workbuddyDb = settings.workbuddyDb || `${process.env.USERPROFILE}/.workbuddy/workbuddy.db`
     const workFile = settings.kimiWorkStatusFile || `${process.env.APPDATA}/kimi-desktop/kimi-agent/conversation-statuses.json`
     const dshHome = settings.dshHome || process.env.DSH_HOME || `${process.env.USERPROFILE}/.dsh`
-    this.kimiCode = (overrides['kimi-code'] || new KimiCodeConnector(home, () => this.scheduleNotify())) as KimiCodeConnector
+    const nested = new NestedCliDetector(new NestedSessionStore(nestedSessionPath))
+    this.kimiCode = (overrides['kimi-code'] || new KimiCodeConnector(home, () => this.scheduleNotify(), nested)) as KimiCodeConnector
     this.workBuddy = (overrides.workbuddy || new WorkBuddyConnector(workbuddyDb, () => this.scheduleNotify(), backupDirectory)) as WorkBuddyConnector
     this.kimiWork = (overrides['kimi-work'] || new KimiWorkConnector(workFile, () => this.scheduleNotify())) as KimiWorkConnector
     this.deepSeekHarness = (overrides['deepseek-harness'] || new DeepSeekHarnessConnector(dshHome, () => this.scheduleNotify())) as DeepSeekHarnessConnector
-    this.codex = (overrides['chatgpt-codex'] || new CodexConnector(settings.codexHome || `${process.env.USERPROFILE}/.codex`, () => this.scheduleNotify())) as CodexConnector
-    this.connectors = [this.kimiCode, this.workBuddy, this.kimiWork, this.deepSeekHarness, this.codex]
+    this.codex = (overrides['chatgpt-codex'] || new CodexConnector(settings.codexHome || `${process.env.USERPROFILE}/.codex`, () => this.scheduleNotify(), nested)) as CodexConnector
+    this.antigravity = (overrides.antigravity || new AntigravityConnector(`${process.env.USERPROFILE}/.gemini/antigravity`, () => this.scheduleNotify())) as AntigravityConnector
+    this.connectors = [this.kimiCode, this.workBuddy, this.kimiWork, this.deepSeekHarness, this.codex, this.antigravity]
   }
 
   async start() {
@@ -100,7 +106,7 @@ export class ConnectorHub {
     const tasks = this.activeConnectors().flatMap(connector => connector.getTasks())
       .map(task => ({
         ...task,
-        title: ['kimi-work', 'deepseek-harness'].includes(task.platform) ? settings.aliases[task.key]?.trim() || task.title : task.title,
+        title: ['kimi-work', 'deepseek-harness', 'antigravity'].includes(task.platform) ? settings.aliases[task.key]?.trim() || task.title : task.title,
         focused: Boolean(settings.focused[task.key])
       }))
       .map(task => reconcileHeartbeat(task, Date.now()))
@@ -126,7 +132,7 @@ export class ConnectorHub {
   async renameTask(key: string, title: string) {
     if (key.startsWith('kimi-code:')) await this.kimiCode.rename(key.slice(10), title)
     else if (key.startsWith('workbuddy:')) await this.workBuddy.rename(key.slice(10), title)
-    else if (key.startsWith('kimi-work:') || key.startsWith('deepseek-harness:')) return
+    else if (key.startsWith('kimi-work:') || key.startsWith('deepseek-harness:') || key.startsWith('antigravity:')) return
     else throw new Error('该平台不支持重命名')
   }
 
@@ -148,6 +154,7 @@ export class ConnectorHub {
     if (key.startsWith('kimi-work:')) return this.kimiWork.getProgress(key.slice(10))
     if (key.startsWith('deepseek-harness:')) return this.deepSeekHarness.getProgress(key.slice(17))
     if (key.startsWith('chatgpt-codex:')) return this.codex.getProgress(key.slice(14))
+    if (key.startsWith('antigravity:')) return { entries: [], notice: 'Antigravity 暂不提供进展日志。' }
     throw new Error('该平台不支持进展日志')
   }
 
@@ -158,6 +165,7 @@ export class ConnectorHub {
     if (key.startsWith('kimi-work:')) return this.kimiWork.getConversation(key.slice(10))
     if (key.startsWith('deepseek-harness:')) return this.deepSeekHarness.getConversation(key.slice(17))
     if (key.startsWith('chatgpt-codex:')) return this.codex.getConversation(key.slice(14))
+    if (key.startsWith('antigravity:')) return []
     throw new Error('该平台不支持会话进展分析')
   }
 

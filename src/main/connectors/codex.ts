@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ConnectorHealth, ConversationTurn, Light, TaskItem } from '../../shared/types.ts'
 import { parseConversation, parseKimiCodeProgress, summarizeProgress } from '../progress.ts'
+import { isDesktopCodexSession, NestedCliDetector } from '../nested-cli.ts'
 
 type Payload = {
   id?: string
@@ -9,6 +10,8 @@ type Payload = {
   type?: string
   role?: string
   status?: string
+  source?: unknown
+  timestamp?: string
   content?: unknown
   turn_id?: string
   error?: { codex_error_info?: unknown }
@@ -34,7 +37,7 @@ export class CodexConnector {
   private health: ConnectorHealth = { platform: 'chatgpt-codex', connected: false, detail: '尚未连接', stale: false }
   private timer?: NodeJS.Timeout
 
-  constructor(private readonly home: string, private readonly notify: () => void) {}
+  constructor(private readonly home: string, private readonly notify: () => void, private readonly nested = new NestedCliDetector()) {}
 
   async start() {
     await this.refresh()
@@ -77,6 +80,7 @@ export class CodexConnector {
           const metadata = records.find(record => record.type === 'session_meta')?.payload
           const id = metadata?.id
           if (!id || !/^[a-zA-Z0-9-]+$/.test(id)) { failures++; continue }
+          if (!isDesktopCodexSession({ id, cwd: metadata?.cwd, timestamp: metadata?.timestamp, source: metadata?.source }, this.nested.store)) continue
           const fallback = statSync(file).mtimeMs
           let light: Light = records.length ? 'yellow' : 'red'
           let reason = records.length ? '进行中' : '无法解析任务状态'

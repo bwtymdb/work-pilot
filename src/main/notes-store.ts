@@ -120,6 +120,15 @@ export class NotesStore {
     return `![${name}](assets/${name})`
   }
 
+  importImageContent(taskKey: string, id: string, content: Buffer, extension: string) {
+    if (!['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'].includes(extension.toLowerCase())) throw new Error('仅支持 PNG、JPG、GIF、WebP 或 BMP 图片')
+    const assets = join(this.noteDir(taskKey, id), 'assets')
+    mkdirSync(assets, { recursive: true })
+    const name = `paste-${Date.now()}-${randomUUID().slice(0, 8)}.${extension.toLowerCase()}`
+    writeFileSync(join(assets, name), content)
+    return `![${name}](assets/${name})`
+  }
+
   share(taskKey: string, id: string): NoteShare {
     const note = this.read(taskKey, id)
     const directory = this.noteDir(taskKey, id)
